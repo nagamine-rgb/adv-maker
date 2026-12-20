@@ -28,6 +28,10 @@ select:focus,input[type=text]:focus{border-color:#4a5262}
 header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{font-size:14px;margin:0 6px 0 0;font-weight:700;letter-spacing:.04em;color:#ffd6a3}
 header h1 span{color:var(--dim);font-weight:400;font-size:11px;margin-left:6px}
+header button{padding:4px 9px}
+#projSel{max-width:180px;font-weight:600;color:#ffd6a3}
+.projLbl{font-size:15px}
+@media (max-width:1500px){header h1 span{display:none}}
 .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
 .spacer{flex:1}
 #saveState{color:var(--dim);font-size:11px}
@@ -237,6 +241,15 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
   <header>
     <h1>🔥 ADV Maker<span>超軽量リアルタイムADVエディタ</span></h1>
     <div class="sep"></div>
+    <span class="projLbl" title="プロジェクト（作品ごとの台本＋画像のセット）">📁</span>
+    <select id="projSel" title="プロジェクト（作品）を切り替え"></select>
+    <button id="btnProjNew" title="新しい空のプロジェクトを作る">＋新規</button>
+    <button id="btnProjRename" title="このプロジェクトの名前を変更">✎</button>
+    <button id="btnProjEmpty" class="danger" title="このプロジェクトの台本と追加画像を空にする">空にする</button>
+    <button id="btnProjDelete" class="danger" title="このプロジェクトを削除">🗑</button>
+    <button id="btnProjExport" title="このプロジェクトを zip に書き出し（台本＋画像）">⬇ 書き出し</button>
+    <button id="btnProjImport" title="zip からプロジェクトを読み込み（新しいプロジェクトとして追加）">⬆ 読み込み</button>
+    <div class="sep"></div>
     <button id="btnSaveTxt" title="台本を .txt で保存（Ctrl+S）">💾 .txt保存</button>
     <button id="btnSaveMd" title="台本を .md で保存">💾 .md保存</button>
     <button id="btnLoad" title="台本(.txt/.md)を読み込む">📂 台本を開く</button>
@@ -362,9 +375,10 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 
 <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
+<input type="file" id="projInput" accept=".zip,application/zip" hidden>
 <input type="file" id="scriptInput" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
 
-<div id="dropOverlay"><div>🖼 画像（フォルダ可）や 台本 .txt / .md をドロップ</div></div>
+<div id="dropOverlay"><div>🖼 画像（フォルダ可）・台本 .txt / .md・プロジェクト .zip をドロップ</div></div>
 
 <div id="modal"><div class="box">
   <h2>使い方・コマンド一覧</h2>
@@ -403,14 +417,21 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <li><b>今の行から再生</b>：Ctrl+Enter　<b>編集に戻る</b>：Esc またはエディタをクリック　<b>保存</b>：Ctrl+S（.txt）</li>
     <li>エラー（存在しない画像・引数不足など）があっても止まらず、その行をスキップ（立ち絵は仮表示）して続行します。右上の ⚠ バッジ・行番号の ● から該当行へジャンプできます。</li>
   </ul>
+  <h3>プロジェクト（作品ごとの台本＋画像）</h3>
+  <ul>
+    <li>上部の 📁 プルダウンで作品を切り替えます。台本・カーソル位置・画像のセットがまとめて入れ替わります。</li>
+    <li><b>＋新規</b>：空のプロジェクトを作成（仮画像なし）。<b>空にする</b>：今の作品の台本と追加画像を消去。<b>🗑</b>：作品ごと削除。</li>
+    <li>仮画像（夜の森など）とサンプル台本は「サンプル」プロジェクトにだけ入っています。不要なら「サンプル」を削除してください（ヘルプの「サンプルを開く」でいつでも作り直せます）。</li>
+    <li><b>⬇ 書き出し</b>で台本＋画像を zip 1つに保存、<b>⬆ 読み込み</b>（または zip をドロップ）で新しいプロジェクトとして復元します。画像フォルダを zip にしたものも読み込めます。<b>ブラウザのデータを消すと作品も消えるので、ときどき書き出しておくのがおすすめです。</b></li>
+  </ul>
   <h3>保存</h3>
   <ul>
-    <li>台本はブラウザ（localStorage）に自動保存されます。</li>
-    <li>読み込んだ画像はブラウザ内（IndexedDB）に自動保存され、次回自動で復元されます。使えない環境ではメモリ保持のみになります（画像パネルの 💾 表示で確認できます）。</li>
-    <li>サムネイルの × で1枚削除、「🗑 追加画像を全クリア」で作品の切り替えができます。元のファイルは消えません。</li>
+    <li>台本と画像はブラウザ内（IndexedDB）にプロジェクトごと自動保存されます。台本は localStorage にも控えを残します。</li>
+    <li>保存先はブラウザと開いたアドレスごとに別です（file:// と https:// は別扱い）。移るときは書き出し→読み込みで持っていけます。</li>
+    <li>IndexedDB が使えない環境では画像はメモリ保持のみになります（画像パネルの 💾 表示で確認できます）。</li>
   </ul>
   <div class="row">
-    <button id="btnSample">サンプル台本に戻す</button>
+    <button id="btnSample">サンプルを開く（初期状態に戻す）</button>
     <button id="btnCloseHelp" class="primary">閉じる</button>
   </div>
 </div></div>
@@ -423,6 +444,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 const $ = (s) => document.querySelector(s);
 const LH = 22, PADTOP = 8, BASE_W = 1280, BASE_H = 720;
 const LS_SCRIPT = 'adv_maker_script_v1', LS_CARET = 'adv_maker_caret_v1', LS_PREF = 'adv_maker_pref_v1';
+const LS_CURPROJ = 'adv_maker_current_project', LS_FBPROJ = 'adv_maker_projects_fallback', LS_BK = 'adv_maker_bk_';
 
 const editor = $('#editor'), gutterInner = $('#gutterInner'), gutter = $('#gutter');
 const curBar = $('#curBar'), playBar = $('#playBar');
@@ -458,11 +480,11 @@ window.addEventListener('error', (e) => { if (errGuard++ < 20) toast('内部エ�
 window.addEventListener('unhandledrejection', (e) => { if (errGuard++ < 20) toast('内部エラー（続行します）: ' + ((e.reason && e.reason.message) || e.reason), 'err'); });
 setInterval(() => { errGuard = 0; }, 5000);
 
-/* ======================= IndexedDB（画像の自動保存） ======================= */
-const IDB = { db: null, ok: false, warned: false };
+/* ======================= IndexedDB（プロジェクト・画像の自動保存） ======================= */
+const IDB = { db: null, ok: false, warned: false, quotaWarned: false };
 const storeStateEl = $('#storeState');
 function setStoreState() {
-  storeStateEl.textContent = IDB.ok ? '💾 画像は自動保存されます' : '💾 メモリのみ（再読込で消えます）';
+  storeStateEl.textContent = IDB.ok ? '💾 画像は自動保存されます' : '💾 メモリのみ（再読込で画像は消えます）';
   storeStateEl.classList.toggle('ok', IDB.ok);
 }
 function idbFail(msg) {
@@ -477,9 +499,16 @@ function idbOpen() {
     const fin = (ok, msg) => { if (done) return; done = true; if (ok) { IDB.ok = true; setStoreState(); } else idbFail(msg); res(ok); };
     try {
       if (!window.indexedDB) return fin(false);
-      const timer = setTimeout(() => fin(false), 3000);
-      const rq = indexedDB.open('adv_maker_db', 1);
-      rq.onupgradeneeded = () => { try { if (!rq.result.objectStoreNames.contains('images')) rq.result.createObjectStore('images', { keyPath: 'name' }); } catch (e) {} };
+      const timer = setTimeout(() => fin(false), 4000);
+      const rq = indexedDB.open('adv_maker_db', 2);
+      rq.onupgradeneeded = () => {
+        try {
+          const db = rq.result;
+          if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'name' }); // v1（旧形式・移行用）
+          if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('pimages')) db.createObjectStore('pimages', { keyPath: ['pid', 'name'] }).createIndex('pid', 'pid');
+        } catch (e) { console.error(e); }
+      };
       rq.onsuccess = () => {
         clearTimeout(timer);
         IDB.db = rq.result;
@@ -487,31 +516,88 @@ function idbOpen() {
         fin(true);
       };
       rq.onerror = () => { clearTimeout(timer); fin(false); };
-      rq.onblocked = () => { clearTimeout(timer); fin(false); };
+      rq.onblocked = () => { clearTimeout(timer); fin(false, '別のタブで古い版が開いているため、メモリ保持モードで動作します（他のタブを閉じて再読み込みしてください）'); };
     } catch (e) { fin(false); }
   });
 }
-function idbTx(mode, fn) {
+const QUOTA = { quota: true };
+function idbReq(stores, mode, fn) {
   return new Promise((res) => {
-    if (!IDB.ok || !IDB.db) return res(null);
+    if (!IDB.ok || !IDB.db) return res(undefined);
     try {
-      const tx = IDB.db.transaction('images', mode);
-      const req = fn(tx.objectStore('images'));
-      tx.oncomplete = () => res(req && 'result' in req ? req.result : true);
+      const tx = IDB.db.transaction(stores, mode);
+      const r = fn(tx);
+      tx.oncomplete = () => { try { res(r && typeof r === 'object' && 'readyState' in r ? r.result : r); } catch (e) { res(undefined); } };
       const onErr = () => {
-        const err = tx.error || (req && req.error);
-        if (err && err.name === 'QuotaExceededError') idbFail('保存容量を超えたため、これ以降の画像はメモリ保持のみになります');
-        else idbFail();
-        res(null);
+        const err = tx.error;
+        if (err && err.name === 'QuotaExceededError') {
+          if (!IDB.quotaWarned) { IDB.quotaWarned = true; toast('保存容量を超えました。超えた分の画像は今回だけ表示され、再読み込みや切り替えで消えます', 'warn', 6000); }
+          res(QUOTA);
+        } else { idbFail(); res(undefined); }
       };
       tx.onerror = onErr; tx.onabort = onErr;
-    } catch (e) { idbFail(); res(null); }
+    } catch (e) { idbFail(); res(undefined); }
   });
 }
-const idbPut = (name, blob) => idbTx('readwrite', s => s.put({ name, blob, t: Date.now() }));
-const idbDel = (name) => idbTx('readwrite', s => s.delete(name));
-const idbClear = () => idbTx('readwrite', s => s.clear());
-const idbAll = () => idbTx('readonly', s => s.getAll());
+/* 保存層：IndexedDB が使えればそちら、使えなければメモリ（＋台本は localStorage）に自動フォールバック */
+const mem = { projects: new Map(), imgs: new Map() };
+const memImgs = (pid) => { if (!mem.imgs.has(pid)) mem.imgs.set(pid, new Map()); return mem.imgs.get(pid); };
+function memPersist() {
+  if (IDB.ok) return;
+  try { localStorage.setItem(LS_FBPROJ, JSON.stringify([...mem.projects.values()])); } catch (e) {}
+}
+const byCreated = (a, b) => (a.created || 0) - (b.created || 0);
+const Store = {
+  async listProjects() {
+    if (IDB.ok) { const r = await idbReq('projects', 'readonly', tx => tx.objectStore('projects').getAll()); if (Array.isArray(r)) return r.sort(byCreated); }
+    return [...mem.projects.values()].sort(byCreated);
+  },
+  async getProject(id) {
+    if (IDB.ok) { const r = await idbReq('projects', 'readonly', tx => tx.objectStore('projects').get(id)); if (r) return r; }
+    return mem.projects.get(id) || null;
+  },
+  async putProject(p) {
+    mem.projects.set(p.id, p); memPersist();
+    if (IDB.ok) await idbReq('projects', 'readwrite', tx => tx.objectStore('projects').put(p));
+  },
+  async deleteProject(id) {
+    mem.projects.delete(id); mem.imgs.delete(id); memPersist();
+    try { localStorage.removeItem(LS_BK + id); } catch (e) {}
+    if (IDB.ok) await idbReq(['projects', 'pimages'], 'readwrite', tx => {
+      tx.objectStore('projects').delete(id);
+      const st = tx.objectStore('pimages');
+      st.index('pid').openCursor(IDBKeyRange.only(id)).onsuccess = (e) => { const c = e.target.result; if (c) { c.delete(); c.continue(); } };
+      return true;
+    });
+  },
+  async listImages(pid) {
+    const out = new Map();
+    if (IDB.ok) {
+      const r = await idbReq('pimages', 'readonly', tx => tx.objectStore('pimages').index('pid').getAll(IDBKeyRange.only(pid)));
+      if (Array.isArray(r)) for (const row of r) if (row && row.name && row.blob instanceof Blob) out.set(row.name, row.blob);
+    }
+    for (const [n, b] of memImgs(pid)) if (!out.has(n)) out.set(n, b);
+    return [...out].map(([name, blob]) => ({ name, blob }));
+  },
+  async putImage(pid, name, blob) {
+    memImgs(pid).set(name, blob);
+    if (IDB.ok) {
+      const r = await idbReq('pimages', 'readwrite', tx => tx.objectStore('pimages').put({ pid, name, blob, t: Date.now() }));
+      if (r !== QUOTA && IDB.ok) memImgs(pid).delete(name); // 保存できたらメモリの控えは不要
+    }
+  },
+  async delImage(pid, name) {
+    memImgs(pid).delete(name);
+    if (IDB.ok) await idbReq('pimages', 'readwrite', tx => tx.objectStore('pimages').delete([pid, name]));
+  },
+  async clearImages(pid) {
+    mem.imgs.delete(pid);
+    if (IDB.ok) await idbReq('pimages', 'readwrite', tx => {
+      tx.objectStore('pimages').index('pid').openCursor(IDBKeyRange.only(pid)).onsuccess = (e) => { const c = e.target.result; if (c) { c.delete(); c.continue(); } };
+      return true;
+    });
+  }
+};
 
 /* ======================= 画像レジストリ ======================= */
 const images = new Map(); // name -> {name,key,url,w,h,preset,kind}
@@ -545,7 +631,7 @@ async function removeImage(name) {
   images.delete(name);
   if (im.url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(im.url), 3000);
   if (presetUrls.has(name)) await addImage(name, presetUrls.get(name), true).catch(() => {});
-  await idbDel(name);
+  await Store.delImage(curPid, name);
 }
 function findImage(name) {
   if (!name) return null;
@@ -1434,7 +1520,7 @@ $('#btnClearImgs').onclick = async () => {
     if (im.url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(im.url), 3000);
     if (presetUrls.has(im.name)) await addImage(im.name, presetUrls.get(im.name), true).catch(() => {});
   }
-  await idbClear();
+  await Store.clearImages(curPid);
   onImagesChanged();
   toast(`${users.length}枚の追加画像を削除しました`, 'ok');
 };
@@ -1450,12 +1536,14 @@ async function loadFiles(fileArr) {
   const files = [...fileArr];
   const imgs = files.filter(f => IMG_RE.test(f.name) || (f.type || '').startsWith('image/'));
   const txts = files.filter(f => TXT_RE.test(f.name));
+  const zips = files.filter(f => /\.zip$/i.test(f.name));
+  for (const z of zips) await importProjectZip(z);
   if (imgs.length) {
     let ok = 0; const ng = [];
     await Promise.all(imgs.map(f => {
       const name = baseName(f.name);
       return addImage(name, URL.createObjectURL(f), false)
-        .then(() => { ok++; return idbPut(name, f); })
+        .then(() => { ok++; return Store.putImage(curPid, name, f); })
         .catch(() => ng.push(f.name));
     }));
     onImagesChanged();
@@ -1463,38 +1551,29 @@ async function loadFiles(fileArr) {
     if (ng.length) toast(`読み込めない画像がありました: ${ng.slice(0, 3).join(', ')}${ng.length > 3 ? ' ほか' : ''}`, 'err');
   }
   if (txts.length) await loadScriptFile(txts[0]);
-  if (!imgs.length && !txts.length) toast('対応する画像（PNG/JPG/WebP）や台本（.txt/.md）が見つかりませんでした', 'warn');
-}
-async function restoreSavedImages() {
-  const rows = await idbAll();
-  if (!rows || !rows.length) return 0;
-  let n = 0;
-  await Promise.all(rows.map(row => {
-    try {
-      if (!row || !row.name || !(row.blob instanceof Blob)) return Promise.resolve();
-      return addImage(row.name, URL.createObjectURL(row.blob), false).then(() => n++).catch(() => {});
-    } catch (e) { return Promise.resolve(); }
-  }));
-  return n;
+  if (!imgs.length && !txts.length && !zips.length) toast('対応する画像（PNG/JPG/WebP）や台本（.txt/.md）が見つかりませんでした', 'warn');
 }
 let scriptBase = 'adv_script';
 async function loadScriptFile(file) {
   try {
     const buf = await file.arrayBuffer();
-    let text = new TextDecoder('utf-8').decode(buf);
-    if (text.includes('\uFFFD')) { try { text = new TextDecoder('shift_jis').decode(buf); } catch (e) {} }
-    text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const text = decodeText(buf);
     if (editor.value.trim() && !confirm(`「${file.name}」を開きます。今の台本は置き換えられます（先に保存するなら「キャンセル」）。`)) return;
     exitPlay();
-    editor.value = text; scriptBase = baseName(file.name) || 'adv_script';
+    editor.value = text;
     editor.setSelectionRange(0, 0); editor.scrollTop = 0;
     reparse(); lastLineKey = '\u0001'; syncToCursor(); scheduleSave();
     toast(`台本「${file.name}」を読み込みました`, 'ok');
   } catch (e) { toast('台本を読み込めませんでした: ' + e.message, 'err'); }
 }
-function download(name, text) {
+function decodeText(buf) {
+  let text = new TextDecoder('utf-8').decode(buf);
+  if (text.includes('\uFFFD')) { try { text = new TextDecoder('shift_jis').decode(buf); } catch (e) {} }
+  return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
+function download(name, data) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' }));
   a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
@@ -1537,20 +1616,258 @@ window.addEventListener('drop', (e) => {
   })().catch(err => toast('ドロップの処理に失敗: ' + err.message, 'err'));
 });
 
-/* ======================= 自動保存（台本） ======================= */
-let saveTimer = null;
-function scheduleSave() {
-  clearTimeout(saveTimer);
-  $('#saveState').textContent = '保存待ち…';
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(LS_SCRIPT, editor.value);
-      localStorage.setItem(LS_CARET, String(editor.selectionStart || 0));
-      const d = new Date();
-      $('#saveState').textContent = `✓ 自動保存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-    } catch (e) { $('#saveState').textContent = '⚠ 自動保存できません'; }
-  }, 400);
+/* ======================= 自動保存（台本 → 今のプロジェクト） ======================= */
+let saveTimer = null, savePending = false;
+function writeBackup(p) { try { localStorage.setItem(LS_BK + p.id, JSON.stringify({ t: p.updated, script: p.script, caret: p.caret })); } catch (e) {} }
+function readBackup(id) { try { return JSON.parse(localStorage.getItem(LS_BK + id) || 'null'); } catch (e) { return null; } }
+async function saveCurrent() {
+  if (!curProj) return;
+  savePending = false;
+  curProj.script = editor.value;
+  curProj.caret = editor.selectionStart || 0;
+  curProj.updated = Date.now();
+  writeBackup(curProj);
+  try {
+    await Store.putProject(curProj);
+    const d = new Date();
+    $('#saveState').textContent = `✓ 自動保存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  } catch (e) { $('#saveState').textContent = '⚠ 自動保存できません'; }
 }
+function scheduleSave() {
+  clearTimeout(saveTimer); savePending = true;
+  $('#saveState').textContent = '保存待ち…';
+  saveTimer = setTimeout(() => { saveCurrent(); }, 400);
+}
+async function flushSave() { clearTimeout(saveTimer); if (savePending) await saveCurrent(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+window.addEventListener('pagehide', () => { if (savePending && curProj) { curProj.script = editor.value; curProj.caret = editor.selectionStart || 0; curProj.updated = Date.now(); writeBackup(curProj); } });
+
+/* ======================= プロジェクト ======================= */
+let curPid = null, curProj = null;
+const projSel = $('#projSel');
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const safeFileName = (s) => (String(s || 'adv_script').replace(/[\\/:*?"<>|]/g, '_').trim() || 'adv_script');
+function sampleCaret() { const i = SAMPLE.indexOf('少女「あったかい'); return i < 0 ? 0 : SAMPLE.indexOf('\n', i); }
+const makeSample = () => ({ id: 'sample', name: 'サンプル', script: SAMPLE, caret: sampleCaret(), sample: true, created: 0, updated: Date.now() });
+async function renderProjSel() {
+  const list = await Store.listProjects();
+  projSel.innerHTML = list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.sample ? '（仮画像入り）' : ''}</option>`).join('');
+  if (curPid) projSel.value = curPid;
+  return list;
+}
+async function uniqueName(base) {
+  const names = new Set((await Store.listProjects()).map(p => p.name));
+  if (!names.has(base)) return base;
+  for (let i = 2; ; i++) if (!names.has(`${base} (${i})`)) return `${base} (${i})`;
+}
+async function switchProject(id) {
+  try {
+    await flushSave();
+    exitPlay(); clearAdj(true);
+    let p = await Store.getProject(id);
+    if (!p) { toast('プロジェクトが見つかりませんでした', 'err'); await renderProjSel(); return; }
+    const bk = readBackup(id); // 閉じる直前に書いた控えのほうが新しければそちらを使う
+    if (bk && typeof bk.script === 'string' && (bk.t || 0) > (p.updated || 0)) { p.script = bk.script; p.caret = bk.caret; }
+    curPid = id; curProj = p;
+    try { localStorage.setItem(LS_CURPROJ, id); } catch (e) {}
+    render(newState(), { instant: true });
+    for (const im of images.values()) if (im.url.startsWith('blob:')) { const u = im.url; setTimeout(() => URL.revokeObjectURL(u), 3000); }
+    images.clear();
+    if (p.sample) addPresetImages();
+    const rows = await Store.listImages(id);
+    await Promise.all(rows.map(r => addImage(r.name, URL.createObjectURL(r.blob), false).catch(() => {})));
+    editor.value = p.script || '';
+    const c = Math.min(p.caret || 0, editor.value.length);
+    editor.setSelectionRange(c, c);
+    scriptBase = safeFileName(p.name);
+    onImagesChanged();
+    editor.scrollTop = Math.max(0, PADTOP + getCursorLine() * LH - editor.clientHeight / 3);
+    updateScrollUI();
+    await renderProjSel();
+    $('#btnProjEmpty').title = p.sample ? 'サンプルの台本と追加画像を空にする（仮画像は残ります。不要なら🗑で削除）' : 'このプロジェクトの台本と追加画像を空にする';
+    $('#saveState').textContent = `📁 ${p.name}`;
+  } catch (e) { console.error(e); toast('プロジェクトの切り替えに失敗しました（続行します）: ' + e.message, 'err'); }
+}
+async function initProjects() {
+  let list = await Store.listProjects();
+  if (!IDB.ok && !list.length) { // メモリ保持モード：localStorage の控えから復元
+    try { JSON.parse(localStorage.getItem(LS_FBPROJ) || '[]').forEach(p => { if (p && p.id) mem.projects.set(p.id, p); }); } catch (e) {}
+    list = [...mem.projects.values()];
+  }
+  if (!list.length) { // 初回：旧形式の台本・画像を「作品1」に引き継ぐ
+    let legacyScript = null, legacyCaret = 0, legacyImgs = [];
+    try { legacyScript = localStorage.getItem(LS_SCRIPT); legacyCaret = +localStorage.getItem(LS_CARET) || 0; } catch (e) {}
+    if (IDB.ok && IDB.db.objectStoreNames.contains('images')) {
+      const r = await idbReq('images', 'readonly', tx => tx.objectStore('images').getAll());
+      if (Array.isArray(r)) legacyImgs = r.filter(row => row && row.name && row.blob instanceof Blob);
+    }
+    await Store.putProject(makeSample());
+    if ((legacyScript != null && legacyScript !== SAMPLE) || legacyImgs.length) {
+      const now = Date.now();
+      const p = { id: newId(), name: '作品1', script: legacyScript || '', caret: legacyCaret, created: now, updated: now };
+      await Store.putProject(p);
+      for (const row of legacyImgs) await Store.putImage(p.id, row.name, row.blob);
+      if (IDB.ok && legacyImgs.length) await idbReq('images', 'readwrite', tx => tx.objectStore('images').clear());
+      setTimeout(() => toast(`これまでの台本${legacyImgs.length ? `と画像 ${legacyImgs.length} 枚` : ''}を「作品1」に引き継ぎました`, 'ok', 5000), 600);
+      return p.id;
+    }
+    return 'sample';
+  }
+  let cur = null; try { cur = localStorage.getItem(LS_CURPROJ); } catch (e) {}
+  return list.some(p => p.id === cur) ? cur : list[0].id;
+}
+projSel.onchange = () => { if (projSel.value && projSel.value !== curPid) switchProject(projSel.value); };
+$('#btnProjNew').onclick = async () => {
+  const n = (await Store.listProjects()).filter(p => !p.sample).length + 1;
+  const name = prompt('新しいプロジェクトの名前', await uniqueName(`作品${n}`));
+  if (name == null) return;
+  const now = Date.now();
+  const p = { id: newId(), name: await uniqueName(name.trim() || `作品${n}`), script: '', caret: 0, created: now, updated: now };
+  await flushSave();
+  await Store.putProject(p);
+  await switchProject(p.id);
+  toast(`「${p.name}」を作成しました`, 'ok');
+  editor.focus();
+};
+$('#btnProjRename').onclick = async () => {
+  if (!curProj) return;
+  const name = prompt('プロジェクトの名前', curProj.name);
+  if (name == null || !name.trim() || name.trim() === curProj.name) return;
+  curProj.name = await uniqueName(name.trim());
+  scriptBase = safeFileName(curProj.name);
+  await saveCurrent(); await renderProjSel();
+};
+$('#btnProjEmpty').onclick = async () => {
+  if (!curProj) return;
+  if (!confirm(`「${curProj.name}」の台本と追加画像をすべて消して空にします。元に戻せません（必要なら先に「⬇ 書き出し」）。よろしいですか？`)) return;
+  exitPlay(); clearAdj(true);
+  for (const im of [...images.values()]) if (!im.preset) { images.delete(im.name); if (im.url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(im.url), 3000); }
+  if (curProj.sample) addPresetImages();
+  await Store.clearImages(curPid);
+  editor.value = ''; editor.setSelectionRange(0, 0);
+  await saveCurrent();
+  onImagesChanged();
+  toast(`「${curProj.name}」を空にしました`, 'ok');
+  editor.focus();
+};
+$('#btnProjDelete').onclick = async () => {
+  if (!curProj) return;
+  if (!confirm(`プロジェクト「${curProj.name}」を削除します。台本と画像は元に戻せません（必要なら先に「⬇ 書き出し」）。よろしいですか？`)) return;
+  const delId = curPid, delName = curProj.name;
+  clearTimeout(saveTimer); savePending = false;
+  await Store.deleteProject(delId);
+  curProj = null; curPid = null;
+  let list = await Store.listProjects();
+  if (!list.length) { const now = Date.now(); const p = { id: newId(), name: '作品1', script: '', caret: 0, created: now, updated: now }; await Store.putProject(p); list = [p]; }
+  await switchProject(list[0].id);
+  toast(`「${delName}」を削除しました`, 'info');
+};
+
+/* ---- zip 書き出し／読み込み（外部ライブラリなし） ---- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) { // 無圧縮（store）＋UTF-8ファイル名
+  const enc = new TextEncoder(), parts = [], cd = [];
+  const d = new Date();
+  const dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true);
+    lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cd.push(ch.buffer, nm);
+    off += 30 + nm.length + sz;
+  }
+  const cdSize = cd.reduce((a, b) => a + b.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, end.buffer], { type: 'application/zip' });
+}
+function decodeName(bytes, utf8Flag) {
+  if (utf8Flag) return new TextDecoder('utf-8').decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch (e) { try { return new TextDecoder('shift_jis').decode(bytes); } catch (e2) { return new TextDecoder('utf-8').decode(bytes); } }
+}
+async function readZip(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer()), dv = new DataView(buf.buffer);
+  let e = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('zip 形式ではありません');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const flag = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = decodeName(buf.subarray(p + 46, p + 46 + nl), flag & 0x800);
+    p += 46 + nl + xl + cl;
+    if (name.endsWith('/')) continue;
+    try {
+      const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+      const comp = buf.slice(ds, ds + csz);
+      let data;
+      if (method === 0) data = comp;
+      else if (method === 8 && typeof DecompressionStream !== 'undefined')
+        data = new Uint8Array(await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else continue;
+      out.push({ name, data });
+    } catch (err) { console.error(err); }
+  }
+  return out;
+}
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' };
+const extOf = (blob) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/avif': 'avif' })[blob.type] || 'png';
+async function exportProject() {
+  try {
+    if (!curProj) return;
+    await flushSave();
+    const enc = new TextEncoder();
+    const rows = await Store.listImages(curPid);
+    const files = [
+      { name: 'project.json', data: enc.encode(JSON.stringify({ app: 'adv_maker', version: 2, name: curProj.name, caret: editor.selectionStart || 0, exported: new Date().toISOString() }, null, 2)) },
+      { name: 'script.txt', data: enc.encode(editor.value) }
+    ];
+    for (const r of rows) files.push({ name: `images/${r.name}.${extOf(r.blob)}`, data: new Uint8Array(await r.blob.arrayBuffer()) });
+    download(`${safeFileName(curProj.name)}.zip`, makeZip(files));
+    toast(`「${curProj.name}」を書き出しました（台本＋画像 ${rows.length} 枚${curProj.sample ? '。仮画像は含みません' : ''}）`, 'ok', 3500);
+  } catch (e) { toast('書き出しに失敗しました: ' + e.message, 'err'); }
+}
+async function importProjectZip(file) {
+  try {
+    const entries = await readZip(file);
+    let meta = null, script = null, scriptPri = 9;
+    const imgs = [];
+    for (const en of entries) {
+      const path = en.name.replace(/\\/g, '/');
+      const base = path.split('/').pop();
+      if (!base || base.startsWith('.') || path.includes('__MACOSX')) continue;
+      if (base === 'project.json') { try { meta = JSON.parse(new TextDecoder().decode(en.data)); } catch (e) {} }
+      else if (TXT_RE.test(base)) { const pri = base === 'script.txt' ? 0 : 1; if (pri < scriptPri) { script = decodeText(en.data.buffer.slice(en.data.byteOffset, en.data.byteOffset + en.data.byteLength)); scriptPri = pri; } }
+      else if (IMG_RE.test(base)) { const ext = base.split('.').pop().toLowerCase(); imgs.push({ name: baseName(base), blob: new Blob([en.data], { type: MIME[ext] || 'image/png' }) }); }
+    }
+    if (script == null && !imgs.length) throw new Error('台本（.txt/.md）や画像が見つかりませんでした');
+    const name = await uniqueName(((meta && meta.name) || baseName(file.name)).trim() || '読み込んだ作品');
+    const now = Date.now();
+    const p = { id: newId(), name, script: script || '', caret: (meta && +meta.caret) || 0, created: now, updated: now };
+    await flushSave();
+    await Store.putProject(p);
+    for (const im of imgs) await Store.putImage(p.id, im.name, im.blob);
+    await switchProject(p.id);
+    toast(`「${name}」を読み込みました（画像 ${imgs.length} 枚）`, 'ok', 3500);
+  } catch (e) { toast(`「${file.name}」を読み込めませんでした: ${e.message}`, 'err', 5000); }
+}
+$('#btnProjExport').onclick = () => exportProject();
+$('#btnProjImport').onclick = () => $('#projInput').click();
+$('#projInput').onchange = (e) => { if (e.target.files[0]) importProjectZip(e.target.files[0]); e.target.value = ''; };
 
 /* ======================= イベント ======================= */
 editor.addEventListener('input', () => { if (mode === 'play') exitPlay(); reparse(); syncToCursor(); scheduleSave(); });
@@ -1563,7 +1880,7 @@ editor.addEventListener('keydown', (e) => { if (mode === 'play' && !e.ctrlKey &&
 ['keyup', 'click', 'mouseup'].forEach(ev => editor.addEventListener(ev, onCaret));
 document.addEventListener('selectionchange', () => { if (document.activeElement === editor && mode !== 'play') syncToCursor(); });
 editor.addEventListener('scroll', updateScrollUI);
-editor.addEventListener('blur', () => { try { localStorage.setItem(LS_CARET, String(editor.selectionStart || 0)); } catch (e) {} });
+editor.addEventListener('blur', () => { if (curProj && curProj.caret !== editor.selectionStart) scheduleSave(); });
 
 function jumpToLine(i) {
   exitPlay();
@@ -1615,10 +1932,15 @@ document.addEventListener('keydown', (e) => {
 $('#btnHelp').onclick = () => modal.classList.add('show');
 $('#btnCloseHelp').onclick = () => modal.classList.remove('show');
 modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
-$('#btnSample').onclick = () => {
-  if (!confirm('サンプル台本に置き換えます。今の台本は消えます（必要なら先に保存してください）。')) return;
-  exitPlay(); editor.value = SAMPLE; placeSampleCaret(); reparse(); lastLineKey = '\u0001'; syncToCursor(); scheduleSave();
+$('#btnSample').onclick = async () => {
+  const ex = await Store.getProject('sample');
+  if (ex && !confirm('「サンプル」プロジェクトの台本を初期状態に戻して開きます（サンプルに追加した画像は残ります）。よろしいですか？')) return;
+  await flushSave();
+  const p = makeSample(); if (ex) { p.created = ex.created; }
+  await Store.putProject(p);
+  try { localStorage.removeItem(LS_BK + 'sample'); } catch (e) {}
   modal.classList.remove('show');
+  await switchProject('sample');
 };
 
 /* 設定 */
@@ -1931,7 +2253,8 @@ function drawChara(o) {
   g.stroke();
   return c.toDataURL('image/png');
 }
-async function loadPresets() {
+function ensurePresets() {
+  if (presetUrls.size) return;
   const girl = { h: 560, hair: '#6b3b2a', skin: '#f6dcc8', cloth: '#3d5a8a', cloth2: '#34507c', accent: '#e05a5a', eye: '#3b6fb0', longHair: true, ponytail: true, clip: true, blush: true };
   const boy = { h: 650, hair: '#22252e', skin: '#efd2bb', cloth: '#4f5b3a', cloth2: '#454f33', accent: '#c08a3a', eye: '#4a3020', scarf: true };
   const makers = [
@@ -1945,10 +2268,16 @@ async function loadPresets() {
     ['少女_笑顔', () => drawChara(Object.assign({}, girl, { smile: true }))],
     ['青年_通常', () => drawChara(boy)],
   ];
-  await Promise.all(makers.map(([n, fn]) => {
-    try { const u = fn(); presetUrls.set(n, u); return addImage(n, u, true).catch(() => {}); }
-    catch (e) { console.error(e); return Promise.resolve(); }
-  }));
+  for (const [n, fn] of makers) { try { presetUrls.set(n, fn()); } catch (e) { console.error(e); } }
+}
+/* 仮画像は「サンプル」プロジェクトにだけ入れる（寸法はプリセットごとに既知なので同期で登録） */
+const presetSize = new Map();
+function addPresetImages() {
+  ensurePresets();
+  for (const [n, u] of presetUrls) {
+    const sz = presetSize.get(n) || (/^少女|^青年/.test(n) ? { w: 380, h: n.startsWith('少女') ? 560 : 650 } : { w: 1280, h: 720 });
+    images.set(n, { name: n, key: norm(n).toLowerCase(), url: u, w: sz.w, h: sz.h, preset: true, kind: guessKind(n, sz.w, sz.h) });
+  }
 }
 
 /* ======================= サンプル台本 ======================= */
@@ -2004,36 +2333,18 @@ const SAMPLE = `// ===== ADV Maker サンプル台本 =====
 演出 解除
 消す 全員
 （おしまい）`;
-function placeSampleCaret() {
-  const idx = editor.value.indexOf('少女「あったかい');
-  const end = idx >= 0 ? editor.value.indexOf('\n', idx) : 0;
-  editor.setSelectionRange(end, end);
-  editor.scrollTop = 0;
-}
-
 /* ======================= 起動 ======================= */
 (async () => {
-  let saved = null;
-  try { saved = localStorage.getItem(LS_SCRIPT); } catch (e) {}
-  editor.value = saved != null && saved !== '' ? saved : SAMPLE;
-  if (saved) { let c = 0; try { c = +localStorage.getItem(LS_CARET) || 0; } catch (e) {} c = Math.min(c, editor.value.length); editor.setSelectionRange(c, c); }
-  else placeSampleCaret();
   fitStage();
-  reparse(); syncToCursor(); // 画像なしでも先に表示（止まらない）
-  await loadPresets();
-  onImagesChanged();
-  editor.focus({ preventScroll: true });
-  const ln = getCursorLine();
-  editor.scrollTop = Math.max(0, PADTOP + ln * LH - editor.clientHeight / 3);
-  updateScrollUI();
-  $('#saveState').textContent = saved ? '✓ 前回の台本を復元しました' : 'サンプル台本';
-  // 画像の復元（IndexedDB）— 失敗しても止まらない
-  const ok = await idbOpen().catch(() => false);
-  if (ok) {
-    const n = await restoreSavedImages().catch(() => 0);
-    if (n) { onImagesChanged(); toast(`前回読み込んだ画像 ${n} 枚を復元しました`, 'ok'); }
-  }
+  reparse(); syncToCursor();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  await idbOpen().catch(() => false);
   setStoreState();
+  let startId = null;
+  try { startId = await initProjects(); } catch (e) { console.error(e); }
+  if (!startId) { const p = makeSample(); mem.projects.set(p.id, p); startId = p.id; }
+  await switchProject(startId);
+  editor.focus({ preventScroll: true });
 })().catch(e => toast('起動時エラー（続行します）: ' + e.message, 'err'));
 
 })();
