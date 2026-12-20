@@ -72,7 +72,7 @@ body.playing #curBar{opacity:.35}
 #stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:#000;outline:none;cursor:pointer;user-select:none;touch-action:none}
 #shaker{position:absolute;inset:0}
 .layer{position:absolute;inset:0;pointer-events:none}
-#bgLayer{z-index:0}#todBg{z-index:1}#charLayer{z-index:2}#glow{z-index:3}#embers{z-index:4}#rainWrap{z-index:5}#mood{z-index:6}#speedLines{z-index:7}#dark{z-index:8}#msgWin{z-index:9}
+#camera{z-index:0;transform-origin:0 0}#bgLayer{z-index:0}#todBg{z-index:1}#charLayer{z-index:2}#glow{z-index:3}#embers{z-index:4}#rainWrap{z-index:5}#mood{z-index:6}#speedLines{z-index:7}#dark{z-index:8}#msgWin{z-index:9}
 /* 時間帯（夕方・夜・朝・曇り）：背景の上の色の層。色調そのものは SVG フィルタで背景とキャラに別々の強さでかける */
 #todBg>div{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
 #todBg .ev1{background:linear-gradient(to bottom,rgba(255,150,70,.42),rgba(255,120,80,.18) 45%,rgba(120,50,110,.10));mix-blend-mode:soft-light}
@@ -293,6 +293,11 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
         <button class="fx" data-ins="dark" title="暗転/解除">暗転</button>
         <button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">🌆時間帯</button>
         <span class="gsep"></span>
+        <span class="lbl">カメラ</span>
+        <button class="fx" data-ins="zoom" title="キャラの顔などにクローズアップ（画面ごと拡大）">🎥寄り</button>
+        <button class="fx" data-ins="pan" title="キャラを足元から顔へゆっくりスクロール">🎥パン</button>
+        <button class="fx" data-ins="camreset" title="カメラを元の画角に戻す">戻す</button>
+        <span class="gsep"></span>
         <span class="lbl">文章</span>
         <button data-ins="say">セリフ</button>
         <button data-ins="hidemsg" title="メッセージ枠を消す（次のセリフで自動再表示）">枠消し</button>
@@ -327,9 +332,11 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
           </defs></svg>
           <div id="stage" tabindex="0">
             <div id="shaker">
+              <div id="camera" class="layer">
               <div id="bgLayer" class="layer"></div>
               <div id="todBg" class="layer"><div class="ev1"></div><div class="ev2"></div><div class="ni1"></div><div class="ni2"></div><div class="mo1"></div><div class="cl1"></div></div>
               <div id="charLayer" class="layer"></div>
+              </div>
               <div id="glow" class="layer"><div class="tint"></div><div class="g1"></div><div class="g2"></div></div>
               <canvas id="embers" class="layer" width="1280" height="720"></canvas>
               <div id="rainWrap" class="layer"><div class="tint"></div><canvas id="rainCv" width="1280" height="720"></canvas></div>
@@ -418,6 +425,9 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
     <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
+    <tr><td>寄り ID 部位 [倍率] [秒]</td><td><b>画面ごと</b>キャラの一部にクローズアップ。部位は <b>顔 / 目元 / 口元 / 胸元 / 腰 / 手元 / 足元 / 全身</b> または <code>20%</code>（立ち絵の上からの位置）。例：<code>寄り 少女 目元 3.5倍 1.2秒</code>（倍率・秒は省略可）</td></tr>
+    <tr><td>パン ID 下から上 [秒] [倍率]</td><td>キャラを足元→顔へゆっくりスクロール（<code>上から下</code> で逆）。IDを省くと画面全体のパン：<code>パン 左から右 5秒</code> / <code>右から左</code> / <code>下から上</code> / <code>上から下</code></td></tr>
+    <tr><td>カメラ 戻す [秒]</td><td>元の画角に戻す（<code>寄り 解除</code> でも可）。<code>背景</code> を切り替えると自動で戻ります。編集中はカーソルをその行に置くと動きを1回見せて最後の構図で止まり、再生中は指定の秒数で動きます</td></tr>
     <tr><td>演出 暗転 ／ 演出 解除</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）</td></tr>
     <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行。名前枠の色はキャラごとに自動で付きます</td></tr>
     <tr><td>話者名『心の声』</td><td>二重かぎ括弧は「心の声」。文字が淡い青白になり、吹き出しのしっぽが丸ポツになります</td></tr>
@@ -710,6 +720,9 @@ const CMD = {
   '反転':'flip','flip':'flip',
   '消す':'erase','消去':'erase','削除':'erase','退場':'erase','erase':'erase','hide':'erase',
   '演出':'fx','効果':'fx','エフェクト':'fx','fx':'fx','effect':'fx',
+  '寄り':'zoom','寄る':'zoom','ズーム':'zoom','zoom':'zoom','クローズアップ':'zoom',
+  'パン':'pan','pan':'pan','スクロール':'pan','チルト':'pan','ティルト':'pan',
+  'カメラ':'camera','camera':'camera',
   '枠消し':'hidemsg','枠消す':'hidemsg','メッセージ消し':'hidemsg','メッセージ非表示':'hidemsg','窓消し':'hidemsg','ウィンドウ消し':'hidemsg'
 };
 const POS = { '左':15,'ひだり':15,'left':15,'やや左':32,'左寄り':32,'中央':50,'中':50,'真ん中':50,'まんなか':50,'center':50,
@@ -819,7 +832,7 @@ function applyLine(st, p, i, warns) {
       if (['なし','無し','消す','none','黒'].includes(norm(name).toLowerCase())) { st.bg = null; return; }
       const im = findImage(name);
       if (!im) { W(`画像『${name}』が見つかりません（背景は変えずにスキップ）`); return; }
-      st.bg = im.name; return;
+      st.bg = im.name; if (st.cam && st.cam.s !== 1) st.cam = { s: 1, tx: 0, ty: 0, dur: 0, line: i, from: null }; return;
     }
     case 'char': {
       if (a.length < 2) { W('「キャラ」には ID と 画像名 が必要です（例: キャラ 少女 少女_通常 中央）'); return; }
@@ -870,6 +883,7 @@ function applyLine(st, p, i, warns) {
       return;
     }
     case 'hidemsg': st.msg = null; return;
+    case 'zoom': case 'pan': case 'camera': applyCamera(st, p, i, W); return;
     case 'fx': {
       switch (p.fx) {
         case 'fireOn': st.fire = true; return;
@@ -894,6 +908,70 @@ function applyLine(st, p, i, warns) {
     }
   }
 }
+/* ---- カメラ（画面ごと寄り・パン） ---- */
+const PARTS = { '顔':[.11,2.6],'かお':[.11,2.6],'目':[.085,3.6],'目元':[.085,3.6],'口':[.14,3.2],'口元':[.14,3.2],
+  '胸':[.3,1.8],'胸元':[.3,1.8],'腰':[.5,1.7],'手':[.55,2.0],'手元':[.55,2.0],'足':[.93,2.0],'足元':[.93,2.0],'全身':[.5,0] };
+const CAM_RESET = ['戻す','もどす','解除','リセット','reset','引き','引く','off'];
+const camClamp = (s, tx, ty) => {
+  s = Math.max(1, Math.min(8, s));
+  return { s, tx: Math.max(BASE_W - BASE_W * s, Math.min(0, tx)), ty: Math.max(BASE_H - BASE_H * s, Math.min(0, ty)) };
+};
+const camAt = (s, px, py) => camClamp(s, BASE_W / 2 - s * px, BASE_H * 0.4 - s * py); // 縦はメッセージ枠より上の中心を狙う
+function charGeom(c) {
+  const info = c.img ? findImage(c.img) : null;
+  const H = (info ? info.h * charFactor : 600) * c.scale;
+  const x = c.pos / 100 * BASE_W, bottom = BASE_H + (c.y || 0);
+  return { H, x, at: (f) => bottom - H + f * H };
+}
+function applyCamera(st, p, i, W) {
+  const a = p.args.slice();
+  let sec = null, mul = null, pct = null, part = null, dir = null;
+  const rest = [];
+  const DIRS = { '下から上':'up','上へ':'up','上に':'up','up':'up','上から下':'down','下へ':'down','下に':'down','down':'down',
+    '左から右':'right','右へ':'right','right':'right','右から左':'left','左へ':'left','left':'left' };
+  for (const tk of a) {
+    const n = norm(tk).toLowerCase();
+    let m;
+    if ((m = n.match(/^(\d+(?:\.\d+)?)(秒|s|sec)$/))) { sec = Math.min(30, parseFloat(m[1])); continue; }
+    if ((m = n.match(/^(\d+(?:\.\d+)?)(倍|x)$/)) || (m = n.match(/^(\d+(?:\.\d+)?)$/))) { mul = parseFloat(m[1]); continue; }
+    if ((m = n.match(/^(\d+(?:\.\d+)?)%$/))) { pct = Math.max(0, Math.min(100, parseFloat(m[1]))) / 100; continue; }
+    if (PARTS[n]) { part = n; continue; }
+    if (DIRS[n]) { dir = DIRS[n]; continue; }
+    rest.push(tk);
+  }
+  const reset = () => { st.cam = { s: 1, tx: 0, ty: 0, dur: sec != null ? sec : 0.8, line: i, from: null }; };
+  if (p.cmd === 'camera' || CAM_RESET.includes(norm(rest[0] || '').toLowerCase())) {
+    if (p.cmd === 'camera' && rest[0] && !CAM_RESET.includes(norm(rest[0]).toLowerCase())) W(`「カメラ ${rest[0]}」は未対応です（カメラ 戻す）`);
+    reset(); return;
+  }
+  const id = rest.shift();
+  if (rest.length) W(`「${rest.join(' ')}」は読めません（無視）`);
+  if (p.cmd === 'pan' && !id) { // 画面全体のパン
+    if (!dir) { W('「パン」には方向が必要です（下から上 / 上から下 / 左から右 / 右から左）'); return; }
+    const s = Math.max(1.1, Math.min(8, mul || 1.5)), cx = (BASE_W - BASE_W * s) / 2, cy = (BASE_H - BASE_H * s) / 2;
+    const A = { up: [cx, BASE_H - BASE_H * s, cx, 0], down: [cx, 0, cx, BASE_H - BASE_H * s], right: [0, cy, BASE_W - BASE_W * s, cy], left: [BASE_W - BASE_W * s, cy, 0, cy] }[dir];
+    st.cam = { s, tx: A[2], ty: A[3], from: { s, tx: A[0], ty: A[1] }, dur: sec != null ? sec : 4, line: i };
+    return;
+  }
+  if (!id) { W(p.cmd === 'zoom' ? '「寄り」にはキャラIDが必要です（例: 寄り 少女 顔）' : '「パン」の書き方: パン 少女 下から上 3秒'); return; }
+  const c = st.chars[id];
+  if (!c) { W(`キャラ『${id}』は表示されていません（カメラをスキップ）`); return; }
+  const g = charGeom(c), nf = Math.max(0.5, Math.min(3, 600 / Math.max(1, g.H)));
+  if (p.cmd === 'pan') {
+    if (dir === 'left' || dir === 'right') { W('キャラのパンは「下から上」か「上から下」です（左右は ID を省いて画面全体で）'); return; }
+    const s = Math.max(1.1, Math.min(8, mul || Math.max(1.3, Math.min(6, BASE_H / (g.H * 0.5)))));
+    const lo = camAt(s, g.x, g.at(0.9)), hi = camAt(s, g.x, g.at(0.12));
+    const up = dir !== 'down';
+    st.cam = Object.assign({}, up ? hi : lo, { from: up ? lo : hi, dur: sec != null ? sec : 3, line: i });
+    return;
+  }
+  let f = 0.11, base = 2.6;
+  if (pct != null) { f = pct; base = 2.2; }
+  else if (part) { [f, base] = PARTS[part]; }
+  let s = mul != null ? mul : (base === 0 ? Math.min(8, BASE_H * 0.95 / g.H) : base * nf);
+  if (mul != null && (mul < 1 || mul > 8)) W(`倍率「${mul}」は 1〜8 に丸めました`);
+  st.cam = Object.assign(camAt(s, g.x, g.at(f)), { dur: sec != null ? sec : 0.8, line: i, from: null });
+}
 function simulate(parsedArr, upTo, warns) {
   const st = newState();
   const end = Math.min(upTo, parsedArr.length - 1);
@@ -905,6 +983,7 @@ function simulate(parsedArr, upTo, warns) {
 }
 const isMsg = (p) => p && (p.type === 'say' || p.type === 'narr');
 const isStep = (p) => isMsg(p) || (p && p.type === 'cmd' && p.cmd === 'hidemsg'); // 再生で止まる行
+const isCam = (p) => p && p.type === 'cmd' && (p.cmd === 'zoom' || p.cmd === 'pan' || p.cmd === 'camera');
 const isShake = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'shake';
 
 /* ======================= レンダラ ======================= */
@@ -1034,6 +1113,7 @@ function render(st, opt = {}) {
   safe(() => darkEl.classList.toggle('on', st.dark));
   safe(() => setTimeOfDay(st.tod, st.todK, instant));
   safe(() => renderMsg(st, opt));
+  safe(() => renderCamera(st, opt));
   safe(() => applyFocus(st, opt));
   if (instant) { void shaker.offsetWidth; requestAnimationFrame(() => shaker.classList.remove('noanim')); }
 }
@@ -1066,7 +1146,9 @@ function updateTail() {
   if (!r || !m) { msgTail.classList.remove('show'); return; }
   const c = effChar(sid, r.c);
   const winW = BASE_W - 56 * 2;
-  const x = Math.max(44, Math.min(winW - 44, c.pos / 100 * BASE_W - 56));
+  const sx = CAM.tx + CAM.s * (c.pos / 100 * BASE_W);
+  if (sx < 0 || sx > BASE_W) { msgTail.classList.remove('show'); return; }
+  const x = Math.max(44, Math.min(winW - 44, sx - 56));
   msgTail.style.left = x + 'px';
   msgTail.classList.toggle('mono', !!m.mono);
   msgTail.classList.add('show');
@@ -1149,6 +1231,22 @@ function setTimeOfDay(tod, k, instant) {
     todNow.anim = u < 1 ? requestAnimationFrame(step) : null;
   };
   todNow.anim = requestAnimationFrame(step);
+}
+
+/* カメラの描画 */
+const camEl = $('#camera');
+const CAM = { key: '', s: 1, tx: 0, ty: 0 };
+const camCss = (c) => `translate(${c.tx}px,${c.ty}px) scale(${c.s})`;
+function renderCamera(st, opt = {}) {
+  const c = st.cam || { s: 1, tx: 0, ty: 0, line: -1, dur: 0, from: null };
+  const key = [c.line, c.s, c.tx, c.ty, c.from ? 1 : 0].join('|');
+  if (key === CAM.key) return;
+  CAM.key = key;
+  const animate = !opt.instant && opt.camAnim && c.dur > 0;
+  if (animate && c.from) { camEl.style.transition = 'none'; camEl.style.transform = camCss(c.from); void camEl.offsetWidth; }
+  camEl.style.transition = animate ? `transform ${c.dur}s cubic-bezier(.45,0,.55,1)` : (opt.instant ? 'none' : 'transform .35s ease');
+  camEl.style.transform = (c.s === 1 && c.tx === 0 && c.ty === 0) ? 'translate(0px,0px) scale(1)' : camCss(c);
+  CAM.s = c.s; CAM.tx = c.tx; CAM.ty = c.ty;
 }
 
 function shake() { shaker.classList.remove('shake'); void shaker.offsetWidth; shaker.classList.add('shake'); }
@@ -1349,7 +1447,7 @@ function syncToCursor() {
   const k = ln + '\u0000' + (lines[ln] || '');
   const changed = k !== lastLineKey;
   if (changed) clearAdj(true);
-  safe(() => render(simulate(parsed, ln), { type: false }));
+  safe(() => render(simulate(parsed, ln), { type: false, camAnim: changed && isCam(parsed[ln]) }));
   if (changed) {
     const lineChanged = !lastLineKey.startsWith(ln + '\u0000');
     lastLineKey = k;
@@ -1414,7 +1512,7 @@ stage.addEventListener('pointerdown', (e) => {
   try { stage.setPointerCapture(e.pointerId); } catch (er) {}
   const mv = (ev) => {
     if (!adj) return;
-    const dx = (ev.clientX - sx) / stageK, dy = (ev.clientY - sy) / stageK;
+    const dx = (ev.clientX - sx) / (stageK * CAM.s), dy = (ev.clientY - sy) / (stageK * CAM.s);
     if (ev.shiftKey) adj.scale = Math.max(0.05, Math.min(5, base.scale * Math.pow(1.004, -dy)));
     else { adj.pos = base.pos + dx / BASE_W * 100; adj.y = base.y + dy; }
     applyAdj();
@@ -1458,12 +1556,13 @@ function revealPlayLine() {
 }
 function advanceTo(target, fromPos, typed) {
   const st = simulate(parsed, target);
-  let doShake = false;
+  let doShake = false, camAnim = false;
   for (let i = Math.max(0, fromPos + 1); i <= target; i++) {
     if (isShake(parsed[i])) doShake = true;
+    if (isCam(parsed[i])) camAnim = true;
     const w = warnByLine.get(i); if (w) toast(`${i + 1}行目: ${w[0]}`);
   }
-  render(st, { type: typed });
+  render(st, { type: typed, camAnim });
   if (doShake) shake();
 }
 function playNext() {
@@ -1537,6 +1636,8 @@ function doInsert(kind) {
     const st = stateAtCursor();
     const shown = Object.keys(st.chars);
     const anyId = shown[shown.length - 1];
+    const sp = st.msg && st.msg.name ? shown.find(id => idKey(id) === idKey(st.msg.name)) : null;
+    const speakerId = sp || null;
     switch (kind) {
       case 'bg': insertLine(`背景 ${firstImg('bg') || '画像名'}`); break;
       case 'char': {
@@ -1552,6 +1653,9 @@ function doInsert(kind) {
       case 'lines': insertLine(st.lines ? '演出 集中線OFF' : '演出 集中線ON'); break;
       case 'shake': insertLine('演出 揺れ'); break;
       case 'dark': insertLine(st.dark ? '演出 解除' : '演出 暗転'); break;
+      case 'zoom': insertLine(`寄り ${speakerId || anyId || 'ID'} 顔`); break;
+      case 'pan': insertLine(`パン ${speakerId || anyId || 'ID'} 下から上 3秒`); break;
+      case 'camreset': insertLine('カメラ 戻す'); break;
       case 'tod': insertLine('演出 ' + ({ day: '夕方', evening: '夜', night: '朝', morning: '昼', cloudy: '昼' })[st.tod || 'day']); break;
       case 'say': insertLine(`${lastSpeaker()}「」`, 1); break;
       case 'hidemsg': insertLine('枠消し'); break;
