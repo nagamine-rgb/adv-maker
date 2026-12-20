@@ -187,8 +187,12 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 #logPanel .item b{color:var(--warn);font-weight:600;margin-right:6px}
 #logPanel .empty{padding:6px 10px;color:var(--dim)}
 
-#drawer{height:178px;flex:none;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
-#drawer.closed{height:36px}
+#drawer{height:178px;flex:none;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;position:relative}
+#drawer.closed{height:36px !important}
+#drawerGrip{position:absolute;left:0;right:0;top:-5px;height:10px;cursor:row-resize;z-index:30;touch-action:none}
+#drawerGrip::after{content:"";position:absolute;left:50%;top:3px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:#3a404c;transition:background .15s}
+#drawerGrip:hover::after,#drawerGrip.drag::after{background:var(--accent2)}
+#drawerGrip.drag{background:rgba(90,169,255,.18)}
 #drawer.closed #thumbs{display:none}
 #drawerHead{display:flex;gap:6px;align-items:center;padding:4px 10px;height:36px;flex:none;flex-wrap:nowrap;overflow-x:auto}
 #drawerHead .title{font-weight:600;color:#cfd5df;margin-right:4px;white-space:nowrap}
@@ -345,6 +349,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
   </div>
 
   <div id="drawer">
+    <div id="drawerGrip" title="ドラッグで画像パネルの高さを変更（ダブルクリックで元に戻す）"></div>
     <div id="drawerHead">
       <button id="btnDrawer" title="画像パネルを開閉">▼</button>
       <span class="title">画像 <span id="imgCount">0</span></span>
@@ -1956,6 +1961,31 @@ const drawer = $('#drawer');
 function setDrawer(open) { pref.drawer = open; drawer.classList.toggle('closed', !open); $('#btnDrawer').textContent = open ? '▼' : '▲'; savePref(); }
 $('#btnDrawer').onclick = () => setDrawer(drawer.classList.contains('closed'));
 setDrawer(pref.drawer !== false);
+/* 画像パネルの高さ調整（上端のつまみをドラッグ） */
+const DRAWER_DEF = 178, drawerGrip = $('#drawerGrip');
+const clampDrawerH = (h) => Math.round(Math.max(90, Math.min(window.innerHeight * 0.75, h)));
+function applyDrawerH(h) { drawer.style.height = clampDrawerH(h || DRAWER_DEF) + 'px'; }
+applyDrawerH(pref.drawerH);
+drawerGrip.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  try { drawerGrip.setPointerCapture(e.pointerId); } catch (er) {}
+  drawerGrip.classList.add('drag');
+  const sy = e.clientY, sh = drawer.classList.contains('closed') ? 36 : drawer.getBoundingClientRect().height;
+  const mv = (ev) => {
+    const h = sh + (sy - ev.clientY);
+    if (drawer.classList.contains('closed') && h > 60) setDrawer(true);
+    applyDrawerH(h);
+  };
+  const up = () => {
+    drawerGrip.classList.remove('drag');
+    drawerGrip.removeEventListener('pointermove', mv); drawerGrip.removeEventListener('pointerup', up); drawerGrip.removeEventListener('pointercancel', up);
+    pref.drawerH = parseFloat(drawer.style.height) || DRAWER_DEF; savePref();
+  };
+  drawerGrip.addEventListener('pointermove', mv); drawerGrip.addEventListener('pointerup', up); drawerGrip.addEventListener('pointercancel', up);
+});
+drawerGrip.addEventListener('dblclick', () => { pref.drawerH = DRAWER_DEF; savePref(); applyDrawerH(DRAWER_DEF); if (drawer.classList.contains('closed')) setDrawer(true); });
+window.addEventListener('resize', () => applyDrawerH(pref.drawerH));
 
 /* スプリッタ */
 const left = $('#left'), splitter = $('#splitter'), mainEl = $('#main');
