@@ -72,7 +72,16 @@ body.playing #curBar{opacity:.35}
 #stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:#000;outline:none;cursor:pointer;user-select:none;touch-action:none}
 #shaker{position:absolute;inset:0}
 .layer{position:absolute;inset:0;pointer-events:none}
-#bgLayer{z-index:0}#charLayer{z-index:1}#glow{z-index:2}#embers{z-index:3}#rainWrap{z-index:4}#mood{z-index:5}#speedLines{z-index:6}#dark{z-index:7}#msgWin{z-index:8}
+#bgLayer{z-index:0}#todBg{z-index:1}#charLayer{z-index:2}#glow{z-index:3}#embers{z-index:4}#rainWrap{z-index:5}#mood{z-index:6}#speedLines{z-index:7}#dark{z-index:8}#msgWin{z-index:9}
+/* 時間帯（夕方・夜・朝・曇り）：背景の上の色の層。色調そのものは SVG フィルタで背景とキャラに別々の強さでかける */
+#todBg>div{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
+#todBg .ev1{background:linear-gradient(to bottom,rgba(255,150,70,.42),rgba(255,120,80,.18) 45%,rgba(120,50,110,.10));mix-blend-mode:soft-light}
+#todBg .ev2{background:linear-gradient(to bottom,rgba(255,170,90,.18),rgba(0,0,0,0) 55%,rgba(70,30,80,.28));mix-blend-mode:multiply}
+#todBg .ni1{background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(0,0,0,0),rgba(2,6,22,.45) 100%);mix-blend-mode:multiply}
+#todBg .ni2{background:linear-gradient(to bottom,rgba(40,70,140,.18),rgba(10,20,50,.05) 60%,rgba(0,0,10,.25));mix-blend-mode:screen}
+#todBg .mo1{background:linear-gradient(to bottom,rgba(255,244,210,.30),rgba(255,236,200,.08) 60%,rgba(0,0,0,0));mix-blend-mode:screen}
+#todBg .cl1{background:linear-gradient(rgba(150,160,175,.22),rgba(110,120,135,.12));mix-blend-mode:soft-light}
+#todBg.evening .ev1,#todBg.evening .ev2,#todBg.night .ni1,#todBg.night .ni2,#todBg.morning .mo1,#todBg.cloudy .cl1{opacity:1}
 #bgLayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
 #bgLayer img.show{opacity:1}
 .chara{position:absolute;bottom:0;width:0;height:0;opacity:0;transform-origin:0 0;
@@ -282,6 +291,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
         <button class="fx" data-ins="lines" title="集中線ON/OFF">💥集中線</button>
         <button class="fx" data-ins="shake">揺れ</button>
         <button class="fx" data-ins="dark" title="暗転/解除">暗転</button>
+        <button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">🌆時間帯</button>
         <span class="gsep"></span>
         <span class="lbl">文章</span>
         <button data-ins="say">セリフ</button>
@@ -311,9 +321,14 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
           <span class="hint">ドラッグ:移動　ホイール/Shift+ドラッグ:拡大縮小</span>
         </div>
         <div id="stageBox">
+          <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+            <filter id="todBgF" color-interpolation-filters="sRGB"><feColorMatrix id="todBgM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>
+            <filter id="todChF" color-interpolation-filters="sRGB"><feColorMatrix id="todChM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>
+          </defs></svg>
           <div id="stage" tabindex="0">
             <div id="shaker">
               <div id="bgLayer" class="layer"></div>
+              <div id="todBg" class="layer"><div class="ev1"></div><div class="ev2"></div><div class="ni1"></div><div class="ni2"></div><div class="mo1"></div><div class="cl1"></div></div>
               <div id="charLayer" class="layer"></div>
               <div id="glow" class="layer"><div class="tint"></div><div class="g1"></div><div class="g2"></div></div>
               <canvas id="embers" class="layer" width="1280" height="720"></canvas>
@@ -402,6 +417,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <tr><td>演出 ムードON ／ ムードOFF</td><td>四隅を暗くするビネット＋ほのかなピンク〜暖色の艶フィルター</td></tr>
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
+    <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
     <tr><td>演出 暗転 ／ 演出 解除</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）</td></tr>
     <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行。名前枠の色はキャラごとに自動で付きます</td></tr>
     <tr><td>話者名『心の声』</td><td>二重かぎ括弧は「心の声」。文字が淡い青白になり、吹き出しのしっぽが丸ポツになります</td></tr>
@@ -706,7 +722,12 @@ const FX = {
   '集中線on':'linesOn','集中線':'linesOn','lineson':'linesOn','集中線off':'linesOff','linesoff':'linesOff',
   '揺れ':'shake','ゆれ':'shake','シェイク':'shake','振動':'shake','shake':'shake','揺らす':'shake',
   '暗転':'dark','フェードアウト':'dark','blackout':'dark','fadeout':'dark',
-  '解除':'undark','明転':'undark','暗転解除':'undark','フェードイン':'undark','fadein':'undark'
+  '解除':'undark','明転':'undark','暗転解除':'undark','フェードイン':'undark','fadein':'undark',
+  '夕方':'todEvening','夕焼け':'todEvening','夕暮れ':'todEvening','黄昏':'todEvening','evening':'todEvening','sunset':'todEvening',
+  '夜':'todNight','夜景':'todNight','深夜':'todNight','night':'todNight',
+  '朝':'todMorning','早朝':'todMorning','朝焼け':'todMorning','morning':'todMorning',
+  '曇り':'todCloudy','曇天':'todCloudy','くもり':'todCloudy','cloudy':'todCloudy',
+  '昼':'todDay','日中':'todDay','真昼':'todDay','時間解除':'todDay','day':'todDay'
 };
 const fxNorm = (s) => norm(s).toLowerCase().replace(/\s/g, '')
   .replace(/たき火|焚火|たきび|タキビ/g, '焚き火').replace(/^あめ/, '雨').replace(/むーど/g, 'ムード')
@@ -721,7 +742,12 @@ function parseLine(raw) {
   const head = norm(toks[0]).toLowerCase();
   if (CMD[head]) {
     const p = { type: 'cmd', cmd: CMD[head], args: toks.slice(1) };
-    if (p.cmd === 'fx') p.fx = fxKind(p.args);
+    if (p.cmd === 'fx') {
+      let rest = p.args;
+      const ki = rest.findIndex(t => /^(キャラ|char|chara)\s*[=:]?\s*\d*(\.\d+)?$/i.test(norm(t)) && /\d/.test(norm(t)));
+      if (ki >= 0) { p.todK = parseFloat(norm(rest[ki]).replace(/^[^\d.]+/, '')); rest = rest.filter((_, i) => i !== ki); }
+      p.fx = fxKind(rest);
+    }
     return p;
   }
   if (toks.length <= 2) { // 「暗転」「雨ON」「焚き火 OFF」だけの行も演出として扱う
@@ -740,7 +766,7 @@ function parseLine(raw) {
 const fmtText = (s) => String(s).replace(/\\n/g, '\n');
 
 /* ======================= シミュレータ（状態計算） ======================= */
-const newState = () => ({ bg: null, chars: {}, order: 0, fire: false, rain: false, mood: false, lines: false, dark: false, msg: null });
+const newState = () => ({ bg: null, chars: {}, order: 0, fire: false, rain: false, mood: false, lines: false, dark: false, msg: null, tod: 'day', todK: 0.5 });
 function parseOpts(tokens, W) {
   const o = { pos: null, scale: null, y: null, preset: null };
   for (const tk of tokens) {
@@ -856,8 +882,14 @@ function applyLine(st, p, i, warns) {
         case 'linesOff': st.lines = false; return;
         case 'dark': st.dark = true; return;
         case 'undark': st.dark = false; return;
+        case 'todEvening': case 'todNight': case 'todMorning': case 'todCloudy': case 'todDay': {
+          st.tod = { todEvening: 'evening', todNight: 'night', todMorning: 'morning', todCloudy: 'cloudy', todDay: 'day' }[p.fx];
+          let k = p.todK != null && isFinite(p.todK) ? p.todK : 0.5;
+          if (k < 0 || k > 1) { W(`キャラへのかかり具合「${p.todK}」は 0〜1 で指定してください（丸めました）`); k = Math.max(0, Math.min(1, k)); }
+          st.todK = k; return;
+        }
         case 'shake': return; // 状態は持たない（再生/カーソル到達時に発火）
-        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線 ON・OFF、揺れ、暗転、解除）`); return;
+        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線 ON・OFF、揺れ、暗転、解除、夕方/夜/朝/曇り/昼）`); return;
       }
     }
   }
@@ -1000,6 +1032,7 @@ function render(st, opt = {}) {
   safe(() => moodEl.classList.toggle('on', st.mood));
   safe(() => linesSet(st.lines));
   safe(() => darkEl.classList.toggle('on', st.dark));
+  safe(() => setTimeOfDay(st.tod, st.todK, instant));
   safe(() => renderMsg(st, opt));
   safe(() => applyFocus(st, opt));
   if (instant) { void shaker.offsetWidth; requestAnimationFrame(() => shaker.classList.remove('noanim')); }
@@ -1072,6 +1105,50 @@ function setFocus(on) {
   focusOn = on; pref.focus = on; savePref();
   $('#btnFocus').classList.toggle('on', on);
   if (lastState) applyFocus(lastState, { instant: true });
+}
+
+/* ======================= 時間帯（色調補正） ======================= */
+const todBgEl = $('#todBg'), todBgM = $('#todBgM'), todChM = $('#todChM');
+const I20 = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
+const grayMix = (g, br, tint) => { // 彩度を g だけ落とし br 倍、tint は [r,g,b] のオフセット
+  const L = [0.2126, 0.7152, 0.0722], m = [];
+  for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) m.push(br * ((1 - g) * (r === c ? 1 : 0) + g * L[c])); m.push(0, tint[r]); }
+  return m.concat([0, 0, 0, 1, 0]);
+};
+const TOD = {
+  day: I20,
+  evening: [1.08,0.06,0,0,0.02, 0.02,0.86,0,0,0, 0,0.02,0.66,0,0, 0,0,0,1,0],
+  night:   [0.34,0.02,0,0,0, 0,0.40,0.03,0,0.005, 0.04,0.10,0.70,0,0.03, 0,0,0,1,0],
+  morning: [1.03,0.03,0,0,0.025, 0,1.0,0.02,0,0.02, 0,0,0.92,0,0.01, 0,0,0,1,0],
+  cloudy:  grayMix(0.45, 0.86, [0, 0.005, 0.03])
+};
+const todNow = { bg: I20.slice(), ch: I20.slice(), key: 'day|0.5', anim: null };
+const lerpM = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const isIdent = (m) => m.every((v, i) => Math.abs(v - I20[i]) < 1e-3);
+function applyTodM() {
+  todBgM.setAttribute('values', todNow.bg.map(v => v.toFixed(4)).join(' '));
+  todChM.setAttribute('values', todNow.ch.map(v => v.toFixed(4)).join(' '));
+  bgLayer.style.filter = isIdent(todNow.bg) ? '' : 'url(#todBgF)';
+  charLayer.style.filter = isIdent(todNow.ch) ? '' : 'url(#todChF)';
+}
+function setTimeOfDay(tod, k, instant) {
+  tod = TOD[tod] ? tod : 'day';
+  k = Math.max(0, Math.min(1, k == null ? 0.5 : k));
+  const key = tod + '|' + k;
+  for (const n of ['evening', 'night', 'morning', 'cloudy']) todBgEl.classList.toggle(n, n === tod);
+  if (key === todNow.key) return;
+  todNow.key = key;
+  const toBg = TOD[tod], toCh = lerpM(I20, TOD[tod], k);
+  if (todNow.anim) cancelAnimationFrame(todNow.anim);
+  if (instant) { todNow.bg = toBg.slice(); todNow.ch = toCh; applyTodM(); return; }
+  const fromBg = todNow.bg.slice(), fromCh = todNow.ch.slice(), t0 = performance.now(), D = 1000;
+  const step = (t) => {
+    const u = Math.min(1, (t - t0) / D), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    todNow.bg = lerpM(fromBg, toBg, e); todNow.ch = lerpM(fromCh, toCh, e);
+    applyTodM();
+    todNow.anim = u < 1 ? requestAnimationFrame(step) : null;
+  };
+  todNow.anim = requestAnimationFrame(step);
 }
 
 function shake() { shaker.classList.remove('shake'); void shaker.offsetWidth; shaker.classList.add('shake'); }
@@ -1475,6 +1552,7 @@ function doInsert(kind) {
       case 'lines': insertLine(st.lines ? '演出 集中線OFF' : '演出 集中線ON'); break;
       case 'shake': insertLine('演出 揺れ'); break;
       case 'dark': insertLine(st.dark ? '演出 解除' : '演出 暗転'); break;
+      case 'tod': insertLine('演出 ' + ({ day: '夕方', evening: '夜', night: '朝', morning: '昼', cloudy: '昼' })[st.tod || 'day']); break;
       case 'say': insertLine(`${lastSpeaker()}「」`, 1); break;
       case 'hidemsg': insertLine('枠消し'); break;
     }
