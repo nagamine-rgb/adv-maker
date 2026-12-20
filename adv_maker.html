@@ -29,9 +29,21 @@ header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(-
 header h1{font-size:14px;margin:0 6px 0 0;font-weight:700;letter-spacing:.04em;color:#ffd6a3}
 header h1 span{color:var(--dim);font-weight:400;font-size:11px;margin-left:6px}
 header button{padding:4px 9px}
-#projSel{max-width:180px;font-weight:600;color:#ffd6a3}
+#projSel{max-width:200px;font-weight:600;color:#ffd6a3}
+.menuWrap{position:relative}
+.menu{position:absolute;top:calc(100% + 4px);left:0;min-width:230px;display:none;flex-direction:column;gap:1px;padding:5px;z-index:80;
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu.open{display:flex}
+.menu button{text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:6px;display:flex;align-items:center;gap:6px}
+.menu button:hover{background:#2b303a}
+.menu button.danger{color:#ffb4b4}
+.menu button.danger:hover{background:#4a1f22}
+.menu kbd{margin-left:auto;font:11px Consolas,monospace;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.menu .msep{height:1px;background:var(--line);margin:4px 2px}
+.menuBtn.open{background:#2b303a;border-color:#3b4250}
 .projLbl{font-size:15px}
 @media (max-width:1500px){header h1 span{display:none}}
+@media (max-width:1340px){#status{display:none}#controls button{padding:5px 8px}}
 .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
 .spacer{flex:1}
 #saveState{color:var(--dim);font-size:11px}
@@ -42,9 +54,10 @@ header button{padding:4px 9px}
 #splitter:hover,#splitter.drag{background:var(--accent2);opacity:.6}
 #right{flex:1;display:flex;flex-direction:column;min-width:0}
 
-#insertBar{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid var(--line);align-items:center}
-#insertBar button{padding:3px 8px;font-size:12px}
-#insertBar .lbl{color:var(--dim);font-size:11px;margin:0 2px 0 4px}
+#insertBar{display:flex;flex-wrap:wrap;gap:5px 9px;padding:6px 8px;border-bottom:1px solid var(--line);align-items:center}
+#insertBar .grp{display:inline-flex;gap:2px;align-items:center;flex-wrap:nowrap}
+#insertBar button{padding:3px 6px;font-size:12px}
+#insertBar .lbl{color:var(--dim);font-size:11px;margin-right:2px}
 #insertBar .gsep{width:1px;height:18px;background:var(--line);margin:0 3px}
 #insertBar button.fx{border-color:#4a3a2a}
 
@@ -171,6 +184,10 @@ body:not(.playing) #charLayer .chara.dragging img{cursor:grabbing}
 body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 #hideBadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(20,40,70,.85);border:1px solid #3d6ea3;color:#bfe0ff;border-radius:999px;padding:3px 12px;font-size:12px;display:none;pointer-events:none}
 #hideBadge.show{display:block}
+#stageHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;pointer-events:none;display:none;
+  color:var(--dim);font-size:13px;text-align:center;line-height:1.9}
+#stageHint.show{display:block}
+#stageHint code{color:#ffd6a3;font-family:Consolas,"BIZ UDGothic",monospace}
 #toasts{position:absolute;top:42px;right:10px;z-index:21;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none;max-width:70%}
 .toast{background:rgba(25,27,33,.92);border:1px solid var(--line);border-left:3px solid var(--warn);color:#e8ebf1;padding:6px 10px;border-radius:6px;
   font-size:12px;opacity:0;transform:translateX(10px);transition:opacity .25s,transform .25s;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -179,7 +196,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 .toast.ok{border-left-color:var(--ok)}
 .toast.err{border-left-color:var(--err)}
 
-#adjPanel{position:absolute;left:10px;bottom:10px;z-index:22;display:none;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px);
+#adjPanel{position:absolute;left:10px;top:42px;z-index:22;display:none;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px);
   background:rgba(18,26,40,.94);border:1px solid #3d6ea3;border-radius:10px;padding:6px 8px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 #adjPanel.show{display:flex}
 #adjPanel code{font-family:Consolas,"BIZ UDGothic",monospace;color:#bfe0ff;font-size:12.5px;background:rgba(0,0,0,.3);padding:3px 6px;border-radius:5px}
@@ -187,7 +204,10 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 #adjPanel .hint{color:var(--dim);font-size:11px}
 
 #controls{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
-#controls .small{font-size:11px;color:var(--dim)}
+#controls .csep{width:1px;height:20px;background:var(--line);margin:0 2px}
+#btnStop{display:none}
+body.playing #btnStop{display:inline-block}
+body.playing #btnPlayHere{display:none}
 #status{color:var(--dim);margin-left:auto;font-size:12px}
 #logPanel{max-height:120px;overflow:auto;background:#16181d;border-top:1px solid var(--line);display:none;font-size:12px}
 #logPanel.open{display:block}
@@ -225,6 +245,15 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 .thumb .del{top:3px;right:3px;background:rgba(70,20,24,.9);border-color:#8a3a3f;color:#ffd0d0}
 .thumb:hover .cp,.thumb:hover .del{opacity:1}
 #thumbsEmpty{color:var(--dim);padding:10px}
+#thumbsEmpty.drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:80px;margin:2px;
+  border:2px dashed #3a404c;border-radius:10px;cursor:pointer;text-align:center}
+#thumbsEmpty.drop:hover{border-color:var(--accent);color:#cfd5df}
+#thumbsEmpty.drop b{color:#cfd5df;font-size:13px}
+#thumbsEmpty.drop span{font-size:11px}
+.thumb.addTile{border-style:dashed;background:transparent}
+.thumb.addTile .im{background:none;font-size:30px;color:var(--dim)}
+.thumb.addTile:hover .im{color:var(--accent)}
+.thumb.addTile .nm,.thumb.addTile .sz{text-align:center}
 
 #dropOverlay{position:fixed;inset:0;z-index:100;background:rgba(10,12,16,.75);display:none;align-items:center;justify-content:center;pointer-events:none}
 #dropOverlay.show{display:flex}
@@ -237,6 +266,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 #modal h3{margin:16px 0 6px;font-size:13px;color:#cfd5df}
 #modal table{border-collapse:collapse;width:100%;font-size:12.5px}
 #modal td{border-bottom:1px solid var(--line);padding:5px 6px;vertical-align:top}
+#modal tr.grp td{font-family:inherit;color:#cfd5df;font-weight:700;font-size:13px;padding:14px 6px 5px;border-bottom:1px solid #3a404c;white-space:normal}
 #modal td:first-child{font-family:Consolas,"BIZ UDGothic",monospace;color:#ffd6a3;white-space:nowrap}
 #modal p,#modal li{color:#c3c9d4;line-height:1.7}
 #modal code{color:#ffd6a3}
@@ -256,19 +286,26 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <div class="sep"></div>
     <span class="projLbl" title="プロジェクト（作品ごとの台本＋画像のセット）">📁</span>
     <select id="projSel" title="プロジェクト（作品）を切り替え"></select>
-    <button id="btnProjNew" title="新しい空のプロジェクトを作る">＋新規</button>
-    <button id="btnProjRename" title="このプロジェクトの名前を変更">✎</button>
-    <button id="btnProjEmpty" class="danger" title="このプロジェクトの台本と追加画像を空にする">空にする</button>
-    <button id="btnProjDelete" class="danger" title="このプロジェクトを削除">🗑</button>
-    <button id="btnProjExport" title="このプロジェクトを zip に書き出し（台本＋画像）">⬇ 書き出し</button>
-    <button id="btnProjImport" title="zip からプロジェクトを読み込み（新しいプロジェクトとして追加）">⬆ 読み込み</button>
-    <div class="sep"></div>
-    <button id="btnSaveTxt" title="台本を .txt で保存（Ctrl+S）">💾 .txt保存</button>
-    <button id="btnSaveMd" title="台本を .md で保存">💾 .md保存</button>
-    <button id="btnLoad" title="台本(.txt/.md)を読み込む">📂 台本を開く</button>
-    <div class="sep"></div>
-    <button id="btnDir" class="primary" title="画像フォルダを一括読み込み">🖼 画像フォルダ</button>
-    <button id="btnFiles" title="画像ファイルを選んで読み込み">＋ 画像ファイル</button>
+    <button id="btnProjNew" title="新しい空のプロジェクトを作る">＋ 新規</button>
+    <div class="menuWrap">
+      <button class="menuBtn" title="プロジェクトの操作">プロジェクト ▾</button>
+      <div class="menu">
+        <button id="btnProjRename">✎ 名前を変更</button>
+        <button id="btnProjExport" title="台本＋画像を zip 1つに保存">⬇ zip に書き出し</button>
+        <button id="btnProjImport" title="zip を新しいプロジェクトとして追加">⬆ zip から読み込み</button>
+        <div class="msep"></div>
+        <button id="btnProjEmpty" class="danger">空にする（台本と追加画像を消去）</button>
+        <button id="btnProjDelete" class="danger">🗑 このプロジェクトを削除</button>
+      </div>
+    </div>
+    <div class="menuWrap">
+      <button class="menuBtn" title="台本ファイルの読み込み・保存">台本 ▾</button>
+      <div class="menu">
+        <button id="btnLoad">📂 .txt / .md を開く</button>
+        <button id="btnSaveTxt">💾 .txt で保存<kbd>Ctrl+S</kbd></button>
+        <button id="btnSaveMd">💾 .md で保存</button>
+      </div>
+    </div>
     <div class="spacer"></div>
     <span id="saveState">—</span>
     <button id="btnHelp" title="コマンド一覧">？ 使い方</button>
@@ -277,30 +314,14 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
   <div id="main">
     <section id="left">
       <div id="insertBar">
-        <span class="lbl">基本</span>
-        <button data-ins="bg">背景</button>
-        <button data-ins="char">キャラ</button>
-        <button data-ins="move">移動</button>
-        <button data-ins="flip">反転</button>
-        <button data-ins="erase">消す</button>
-        <span class="gsep"></span>
-        <span class="lbl">演出</span>
-        <button class="fx" data-ins="fire" title="焚き火ON/OFF（カーソル位置の状態で自動切替）">🔥焚き火</button>
-        <button class="fx" data-ins="rain" title="雨ON/OFF">🌧雨</button>
-        <button class="fx" data-ins="mood" title="ムードON/OFF">💗ムード</button>
-        <button class="fx" data-ins="lines" title="集中線ON/OFF">💥集中線</button>
-        <button class="fx" data-ins="shake">揺れ</button>
-        <button class="fx" data-ins="dark" title="暗転/解除">暗転</button>
-        <button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">🌆時間帯</button>
-        <span class="gsep"></span>
-        <span class="lbl">カメラ</span>
-        <button class="fx" data-ins="zoom" title="キャラの顔などにクローズアップ（画面ごと拡大）">🎥寄り</button>
-        <button class="fx" data-ins="pan" title="キャラを足元から顔へゆっくりスクロール">🎥パン</button>
-        <button class="fx" data-ins="camreset" title="カメラを元の画角に戻す">戻す</button>
-        <span class="gsep"></span>
-        <span class="lbl">文章</span>
-        <button data-ins="say">セリフ</button>
-        <button data-ins="hidemsg" title="メッセージ枠を消す（次のセリフで自動再表示）">枠消し</button>
+        <span class="grp"><span class="lbl">基本</span>
+          <button data-ins="bg">背景</button><button data-ins="char">キャラ</button><button data-ins="move">移動</button><button data-ins="flip">反転</button><button data-ins="erase">消す</button></span>
+        <span class="grp"><span class="lbl">文章</span>
+          <button data-ins="say">セリフ</button><button data-ins="hidemsg" title="メッセージ枠を消す（次のセリフで自動再表示）">枠消し</button></span>
+        <span class="grp"><span class="lbl">演出</span>
+          <button class="fx" data-ins="fire" title="焚き火ON/OFF（カーソル位置の状態で自動切替）">焚き火</button><button class="fx" data-ins="rain" title="雨ON/OFF">雨</button><button class="fx" data-ins="mood" title="ムードON/OFF">ムード</button><button class="fx" data-ins="lines" title="集中線ON/OFF">集中線</button><button class="fx" data-ins="shake">揺れ</button><button class="fx" data-ins="dark" title="暗転/解除">暗転</button><button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">時間帯</button></span>
+        <span class="grp"><span class="lbl">カメラ</span>
+          <button class="fx" data-ins="zoom" title="キャラの顔などにクローズアップ（画面ごと拡大）">寄り</button><button class="fx" data-ins="pan" title="キャラを足元から顔へゆっくりスクロール">パン</button><button class="fx" data-ins="camreset" title="カメラを元の画角に戻す">戻す</button></span>
       </div>
       <div id="editorWrap">
         <div id="gutter"><div id="gutterInner"></div></div>
@@ -318,6 +339,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
         <div id="hideBadge">メッセージ枠 非表示中（H で戻す）</div>
         <div id="badge" title="クリックで警告ログを開閉">⚠ 0</div>
         <div id="toasts"></div>
+        <div id="stageHint">左に <code>背景 画像名</code> などを書くか、下の画像をクリックして始めましょう<br><small>（？ 使い方 にコマンド一覧があります）</small></div>
         <div id="adjPanel">
           <code id="adjCmd"></code>
           <button id="adjInsert" class="primary" title="この配置を「移動」コマンドとしてエディタに挿入">⤵ この配置をコマンド挿入</button>
@@ -349,21 +371,21 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
         </div>
       </div>
       <div id="controls">
-        <button id="btnPlayStart" title="1行目から再生">⏮ 最初から再生</button>
-        <button id="btnPlayHere" title="カーソル行から再生（Ctrl+Enter）">▶ 今の行から再生</button>
+        <button id="btnPlayStart" title="1行目から再生">⏮ 最初から</button>
+        <button id="btnPlayHere" title="カーソル行から再生（Ctrl+Enter）">▶ この行から</button>
+        <button id="btnStop" title="再生をやめて編集に戻る（Esc）">■ 編集に戻る</button>
         <button id="btnPrev" title="戻る（← / BackSpace / 右クリック）">◀ 戻る</button>
         <button id="btnNext" class="primary" title="次へ（Space / Enter / クリック）">次へ ▶</button>
-        <button id="btnStop" title="再生をやめて編集に戻る（Esc）">■ 編集に戻る</button>
+        <span class="csep"></span>
         <button id="btnFocus" class="on" title="話していないキャラを暗くし、話者を強調（暗転・拡大・ピクッ・しっぽ）">💡 話者強調</button>
-        <button id="btnHideMsg" title="メッセージ枠の表示/非表示（H、エディタ入力中は Ctrl+H）">👁 枠切替</button>
-        <span class="small">文字送り</span>
-        <select id="speedSel">
-          <option value="55">遅い</option>
-          <option value="30" selected>普通</option>
-          <option value="12">速い</option>
-          <option value="0">瞬間</option>
+        <button id="btnHideMsg" title="メッセージ枠の表示/非表示（H、エディタ入力中は Ctrl+H）">👁 枠</button>
+        <select id="speedSel" title="文字送りの速さ">
+          <option value="55">文字送り：遅い</option>
+          <option value="30" selected>文字送り：普通</option>
+          <option value="12">文字送り：速い</option>
+          <option value="0">文字送り：瞬間</option>
         </select>
-        <button id="btnLog" title="警告ログ">⚠ ログ</button>
+        <button id="btnLog" title="警告ログを開閉">ログ</button>
         <span id="status"></span>
       </div>
       <div id="logPanel"></div>
@@ -375,6 +397,8 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <div id="drawerHead">
       <button id="btnDrawer" title="画像パネルを開閉">▼</button>
       <span class="title">画像 <span id="imgCount">0</span></span>
+      <button id="btnDir" class="primary" title="画像フォルダを一括読み込み">🖼 フォルダ</button>
+      <button id="btnFiles" title="画像ファイルを選んで読み込み">＋ ファイル</button>
       <input type="text" id="imgFilter" placeholder="名前で絞り込み" style="width:120px">
       <label>クリック時</label>
       <select id="clickMode">
@@ -411,6 +435,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
   <h2>使い方・コマンド一覧</h2>
   <p>左で台本を書くと、<b>1行目〜カーソル行</b>までの状態が右のプレビューに即座に反映されます。1行＝1命令。区切りは半角・全角スペースどちらでもOK。</p>
   <table>
+    <tr class="grp"><td colspan="2">背景・立ち絵</td></tr>
     <tr><td>背景 画像名</td><td>背景をフェードで切り替え（<code>背景 なし</code> で消去）</td></tr>
     <tr><td>キャラ ID 画像名 [位置] [大きさ] [縦位置]</td><td>立ち絵を表示。同じIDなら表情差分としてクロスフェード。位置は <b>左 / やや左 / 中央 / やや右 / 右</b> または <code>42%</code>。大きさは倍率（例 0.9, 1.8）。既存キャラは省略すると今の値のまま</td></tr>
     <tr><td>縦位置 下150 / 上80 / y=150</td><td>立ち絵を上下にずらす（px）。<b>正の値（下）で下がる</b>ので、拡大しても顔を画面内に収められます。例：<code>キャラ 主人公 主人公_通常 中央 1.8 下350</code></td></tr>
@@ -418,22 +443,25 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <tr><td>移動 ID [位置] [大きさ] [縦位置]</td><td>表示中のキャラをスライド移動・拡大縮小（プリセットも可）</td></tr>
     <tr><td>反転 ID</td><td>左右反転トグル（<code>反転 全員</code> も可）</td></tr>
     <tr><td>消す ID ／ 消す 全員</td><td>立ち絵をフェードアウト</td></tr>
+    <tr class="grp"><td colspan="2">文章</td></tr>
+    <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行。名前枠の色はキャラごとに自動で付きます</td></tr>
+    <tr><td>話者名『心の声』</td><td>二重かぎ括弧は「心の声」。文字が淡い青白になり、吹き出しのしっぽが丸ポツになります</td></tr>
+    <tr><td>💡 話者強調</td><td>話者名と同じ<b>キャラID</b>の立ち絵を自動で明るく・少し大きく・最前面にし、他のキャラを暗くします。喋り始めに軽く跳ね、枠のしっぽが話者を指します。場にいない話者やナレーションでは全員を少し落ち着いた明るさに。ボタンでON/OFF（設定は保存）</td></tr>
+    <tr><td>それ以外の文</td><td>ナレーション／モノローグ（名前なし）</td></tr>
     <tr><td>枠消し ／ メッセージ消し</td><td>メッセージ枠を非表示（次のセリフ・ナレーション行で自動再表示）。再生中も1ステップとして止まります</td></tr>
+    <tr><td>// コメント</td><td><code>//</code> や <code>#</code> で始まる行と空行は無視</td></tr>
+    <tr class="grp"><td colspan="2">カメラ</td></tr>
+    <tr><td>寄り ID 部位 [倍率] [秒]</td><td><b>画面ごと</b>キャラの一部にクローズアップ。部位は <b>顔 / 目元 / 口元 / 胸元 / 腰 / 手元 / 足元 / 全身</b> または <code>20%</code>（立ち絵の上からの位置）。例：<code>寄り 少女 目元 3.5倍 1.2秒</code>（倍率・秒は省略可）</td></tr>
+    <tr><td>パン ID 下から上 [秒] [倍率]</td><td>キャラを足元→顔へゆっくりスクロール（<code>上から下</code> で逆）。IDを省くと画面全体のパン：<code>パン 左から右 5秒</code> / <code>右から左</code> / <code>下から上</code> / <code>上から下</code></td></tr>
+    <tr><td>カメラ 戻す [秒]</td><td>元の画角に戻す（<code>寄り 解除</code> でも可）。<code>背景</code> を切り替えると自動で戻ります。編集中はカーソルをその行に置くと動きを1回見せて最後の構図で止まり、再生中は指定の秒数で動きます</td></tr>
+    <tr class="grp"><td colspan="2">演出</td></tr>
     <tr><td>演出 焚き火ON ／ OFF</td><td>画面下の揺らぐ炎の光＋舞い上がる火の粉</td></tr>
     <tr><td>演出 雨ON ／ 雨OFF</td><td>斜めに降る半透明の雨（焚き火などと同時に使えます）</td></tr>
     <tr><td>演出 ムードON ／ ムードOFF</td><td>四隅を暗くするビネット＋ほのかなピンク〜暖色の艶フィルター</td></tr>
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
-    <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
-    <tr><td>寄り ID 部位 [倍率] [秒]</td><td><b>画面ごと</b>キャラの一部にクローズアップ。部位は <b>顔 / 目元 / 口元 / 胸元 / 腰 / 手元 / 足元 / 全身</b> または <code>20%</code>（立ち絵の上からの位置）。例：<code>寄り 少女 目元 3.5倍 1.2秒</code>（倍率・秒は省略可）</td></tr>
-    <tr><td>パン ID 下から上 [秒] [倍率]</td><td>キャラを足元→顔へゆっくりスクロール（<code>上から下</code> で逆）。IDを省くと画面全体のパン：<code>パン 左から右 5秒</code> / <code>右から左</code> / <code>下から上</code> / <code>上から下</code></td></tr>
-    <tr><td>カメラ 戻す [秒]</td><td>元の画角に戻す（<code>寄り 解除</code> でも可）。<code>背景</code> を切り替えると自動で戻ります。編集中はカーソルをその行に置くと動きを1回見せて最後の構図で止まり、再生中は指定の秒数で動きます</td></tr>
     <tr><td>演出 暗転 ／ 演出 解除</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）</td></tr>
-    <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行。名前枠の色はキャラごとに自動で付きます</td></tr>
-    <tr><td>話者名『心の声』</td><td>二重かぎ括弧は「心の声」。文字が淡い青白になり、吹き出しのしっぽが丸ポツになります</td></tr>
-    <tr><td>💡 話者強調</td><td>話者名と同じ<b>キャラID</b>の立ち絵を自動で明るく・少し大きく・最前面にし、他のキャラを暗くします。喋り始めに軽く跳ね、枠のしっぽが話者を指します。場にいない話者やナレーションでは全員を少し落ち着いた明るさに。ボタンでON/OFF（設定は保存）</td></tr>
-    <tr><td>それ以外の文</td><td>ナレーション／モノローグ（名前なし）</td></tr>
-    <tr><td>// コメント</td><td><code>//</code> や <code>#</code> で始まる行と空行は無視</td></tr>
+    <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
   </table>
   <h3>プレビューで立ち絵を直接調整（編集モード中）</h3>
   <ul>
@@ -1114,6 +1142,7 @@ function render(st, opt = {}) {
   safe(() => setTimeOfDay(st.tod, st.todK, instant));
   safe(() => renderMsg(st, opt));
   safe(() => renderCamera(st, opt));
+  safe(() => $('#stageHint').classList.toggle('show', mode !== 'play' && !st.bg && !Object.keys(st.chars).length && !st.msg));
   safe(() => applyFocus(st, opt));
   if (instant) { void shaker.offsetWidth; requestAnimationFrame(() => shaker.classList.remove('noanim')); }
 }
@@ -1436,8 +1465,8 @@ function updateLog() {
   logPanel.innerHTML = warnings.slice(0, 300).map(w => `<div class="item" data-l="${w.line}"><b>${w.line + 1}行目</b>${esc(w.msg)}</div>`).join('');
 }
 function updateStatus() {
-  if (mode === 'play') { statusEl.textContent = `▶ 再生中 ${playPos + 1}行目 / ${lines.length}行`; modeBadge.textContent = '▶ 再生中（Escで編集に戻る）'; }
-  else { statusEl.textContent = `編集中 ${getCursorLine() + 1}行目 / ${lines.length}行`; modeBadge.textContent = '編集プレビュー（立ち絵はドラッグで調整可）'; }
+  if (mode === 'play') { statusEl.textContent = `▶ ${playPos + 1} / ${lines.length}行`; modeBadge.textContent = '▶ 再生中（Escで編集に戻る）'; }
+  else { statusEl.textContent = `${getCursorLine() + 1} / ${lines.length}行`; modeBadge.textContent = '編集プレビュー（立ち絵はドラッグで調整可）'; }
 }
 
 let toastTimer = null;
@@ -1692,7 +1721,12 @@ function renderThumbs() {
   const userN = [...images.values()].filter(im => !im.preset).length;
   $('#imgCount').textContent = `(${images.size}${userN ? ` / 追加 ${userN}` : ''})`;
   thumbsEl.innerHTML = '';
-  if (!list.length) { thumbsEl.innerHTML = `<div id="thumbsEmpty">${images.size ? '該当なし' : '画像がありません'}</div>`; return; }
+  if (!list.length) {
+    thumbsEl.innerHTML = images.size ? '<div id="thumbsEmpty">該当なし</div>'
+      : '<div id="thumbsEmpty" class="drop"><b>ここに画像や画像フォルダをドロップ</b><span>または「🖼 フォルダ」「＋ ファイル」から読み込めます（PNG / JPG / WebP など）</span></div>';
+    const e = $('#thumbsEmpty.drop'); if (e) e.onclick = () => $('#fileInput').click();
+    return;
+  }
   for (const im of list) {
     const d = document.createElement('div');
     d.className = 'thumb'; d.title = `${im.name}（${im.w}×${im.h}）\nクリック: ${({auto:'挿入',bg:'背景として挿入',char:'キャラとして挿入',copy:'名前をコピー'})[pref.clickMode]}`;
@@ -1709,6 +1743,13 @@ function renderThumbs() {
       thumbAction(im);
     });
     thumbsEl.appendChild(d);
+  }
+  if (!f) { // 末尾の「追加」タイル
+    const add = document.createElement('div');
+    add.className = 'thumb addTile'; add.title = 'クリックで画像ファイルを選ぶ（ドロップでも追加できます）';
+    add.innerHTML = '<div class="im">＋</div><div class="nm">画像を追加</div><div class="sz">ドロップでもOK</div>';
+    add.onclick = () => $('#fileInput').click();
+    thumbsEl.appendChild(add);
   }
 }
 $('#imgFilter').addEventListener('input', renderThumbs);
@@ -1933,7 +1974,7 @@ async function switchProject(id) {
     updateScrollUI();
     await renderProjSel();
     $('#btnProjEmpty').title = p.sample ? 'サンプルの台本と追加画像を空にする（仮画像は残ります。不要なら🗑で削除）' : 'このプロジェクトの台本と追加画像を空にする';
-    $('#saveState').textContent = `📁 ${p.name}`;
+    $('#saveState').textContent = '✓ 保存済み';
   } catch (e) { console.error(e); toast('プロジェクトの切り替えに失敗しました（続行します）: ' + e.message, 'err'); }
 }
 async function initProjects() {
@@ -2168,6 +2209,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 's') { e.preventDefault(); saveScript('txt'); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'Enter') { e.preventDefault(); playFromCursor(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'h') { e.preventDefault(); toggleUserHide(); return; }
+  if (k === 'Escape' && document.querySelector('.menu.open')) { closeMenus(); return; }
   if (modal.classList.contains('show')) { if (k === 'Escape') modal.classList.remove('show'); return; }
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') { if (k === 'Escape' && adj) clearAdj(); return; }
@@ -2178,6 +2220,15 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('#btnHelp').onclick = () => modal.classList.add('show');
+/* ヘッダーのプルダウンメニュー */
+function closeMenus() { document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open')); document.querySelectorAll('.menuBtn.open').forEach(b => b.classList.remove('open')); }
+document.addEventListener('click', (e) => {
+  const mb = e.target.closest('.menuBtn');
+  if (mb) { const m = mb.nextElementSibling, was = m.classList.contains('open'); closeMenus(); if (!was) { m.classList.add('open'); mb.classList.add('open'); } return; }
+  if (!document.querySelector('.menu.open')) return;
+  if (e.target.closest('.menu')) { setTimeout(closeMenus, 0); return; } // 項目の処理はそのまま実行
+  closeMenus(); e.stopPropagation(); e.preventDefault(); // 外側クリックは「閉じる」だけ（下の操作は発火させない）
+}, true);
 $('#btnCloseHelp').onclick = () => modal.classList.remove('show');
 modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
 $('#btnSample').onclick = async () => {
