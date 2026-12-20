@@ -379,7 +379,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
 </div>
 
 <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
-<input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
+<input type="file" id="fileInput" accept="image/*,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp,.avif" multiple hidden>
 <input type="file" id="projInput" accept=".zip,application/zip" hidden>
 <input type="file" id="scriptInput" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
 
@@ -607,7 +607,21 @@ const Store = {
 /* ======================= 画像レジストリ ======================= */
 const images = new Map(); // name -> {name,key,url,w,h,preset,kind}
 const presetUrls = new Map();
-const IMG_RE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+const IMG_RE = /\.(png|jpe?g|jfif|pjpeg|pjp|webp|gif|bmp|avif|ico)$/i;
+/* 拡張子や種類が不明なファイルも、先頭のバイト列で画像かどうかを判定 */
+async function sniffImageType(f) {
+  try {
+    const b = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+    const at = (i, ...v) => v.every((x, k) => b[i + k] === x);
+    if (at(0, 0x89, 0x50, 0x4E, 0x47)) return 'image/png';
+    if (at(0, 0xFF, 0xD8, 0xFF)) return 'image/jpeg';
+    if (at(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
+    if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+    if (at(0, 0x42, 0x4D)) return 'image/bmp';
+    if (at(4, 0x66, 0x74, 0x79, 0x70)) { const brand = String.fromCharCode(...b.slice(8, 12)); if (/avi[fs]/.test(brand)) return 'image/avif'; if (/hei[cx]|mif1/.test(brand)) return 'heic'; }
+  } catch (e) {}
+  return null;
+}
 const TXT_RE = /\.(txt|md|markdown)$/i;
 const baseName = (fn) => fn.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
 
@@ -1538,10 +1552,21 @@ function onImagesChanged() {
   renderThumbs();
 }
 async function loadFiles(fileArr) {
-  const files = [...fileArr];
-  const imgs = files.filter(f => IMG_RE.test(f.name) || (f.type || '').startsWith('image/'));
+  const files = [...fileArr].filter(Boolean);
   const txts = files.filter(f => TXT_RE.test(f.name));
   const zips = files.filter(f => /\.zip$/i.test(f.name));
+  const imgs = [], unknown = [], heic = [];
+  for (const f of files) {
+    if (txts.includes(f) || zips.includes(f) || /(^|[\\/])\./.test(f.name)) continue; // 隠しファイルは無視
+    if (/^image\/svg/.test(f.type) || /\.svg$/i.test(f.name)) { unknown.push(f); continue; }
+    if (/\.(heic|heif)$/i.test(f.name) || /heic|heif/.test(f.type)) { heic.push(f); continue; }
+    if (IMG_RE.test(f.name) || (f.type || '').startsWith('image/')) { imgs.push(f); continue; }
+    const t = await sniffImageType(f);
+    if (t === 'heic') heic.push(f);
+    else if (t) imgs.push(new File([f], f.name || 'image', { type: t, lastModified: f.lastModified }));
+    else unknown.push(f);
+  }
+  if (heic.length) toast(`HEIC形式（iPhoneの写真など）はブラウザで表示できません。PNG/JPGに変換してから読み込んでください: ${heic.slice(0, 2).map(f => f.name).join(', ')}`, 'err', 6000);
   for (const z of zips) await importProjectZip(z);
   if (imgs.length) {
     let ok = 0; const ng = [];
@@ -1556,7 +1581,12 @@ async function loadFiles(fileArr) {
     if (ng.length) toast(`読み込めない画像がありました: ${ng.slice(0, 3).join(', ')}${ng.length > 3 ? ' ほか' : ''}`, 'err');
   }
   if (txts.length) await loadScriptFile(txts[0]);
-  if (!imgs.length && !txts.length && !zips.length) toast('対応する画像（PNG/JPG/WebP）や台本（.txt/.md）が見つかりませんでした', 'warn');
+  if (unknown.length && !imgs.length && !txts.length && !zips.length) {
+    const desc = unknown.slice(0, 3).map(f => `${f.name || '（名前なし）'}［${f.type || '種類不明'}］`).join('、');
+    toast(`画像として読めないファイルでした: ${desc}。対応形式は PNG / JPG / WebP / GIF / BMP / AVIF です`, 'warn', 6500);
+  } else if (!imgs.length && !txts.length && !zips.length && !heic.length) {
+    toast('ドロップされた中にファイルが見つかりませんでした。Webページやアプリから直接ドラッグした画像は、いったんPCに保存してからドロップしてください', 'warn', 6500);
+  }
 }
 let scriptBase = 'adv_script';
 async function loadScriptFile(file) {
@@ -1596,27 +1626,58 @@ $('#scriptInput').onchange = (e) => { if (e.target.files[0]) loadScriptFile(e.ta
 /* ドラッグ＆ドロップ（フォルダ対応） */
 const dropOverlay = $('#dropOverlay');
 let dragDepth = 0;
-const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+const dtTypes = (e) => (e.dataTransfer ? [...(e.dataTransfer.types || [])] : []);
+const hasFiles = (e) => {
+  const t = dtTypes(e);
+  if (t.includes('Files')) return true;
+  return t.includes('text/uri-list') && !(e.target && e.target.closest && e.target.closest('textarea,input')); // Webページから画像を直接ドラッグしたとき
+};
 window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; dropOverlay.classList.add('show'); });
 window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
 window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropOverlay.classList.remove('show'); });
+async function filesFromUrl(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const blob = await r.blob();
+  const d = new Date(), stamp = `${d.getHours()}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
+  let name = '';
+  if (!/^data:|^blob:/i.test(url)) { try { name = decodeURIComponent(new URL(url, location.href).pathname.split('/').pop() || ''); } catch (e) {} }
+  name = name.replace(/[?#].*$/, '').slice(0, 60);
+  if (!name || name.length < 2) name = `ドロップ画像_${stamp}`;
+  return new File([blob], name, { type: blob.type });
+}
 window.addEventListener('drop', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault(); dragDepth = 0; dropOverlay.classList.remove('show');
-  const items = [...(e.dataTransfer.items || [])];
-  const entries = items.map(it => it.webkitGetAsEntry ? it.webkitGetAsEntry() : null).filter(Boolean);
-  const plain = [...e.dataTransfer.files];
+  const dt = e.dataTransfer;
+  // ※ dataTransfer はこのイベント中にしか読めないので、先に全部取り出しておく
+  const items = [...(dt.items || [])];
+  const entries = items.filter(it => it.kind === 'file').map(it => { try { return it.webkitGetAsEntry ? it.webkitGetAsEntry() : null; } catch (er) { return null; } }).filter(Boolean);
+  const itemFiles = items.filter(it => it.kind === 'file').map(it => { try { return it.getAsFile(); } catch (er) { return null; } }).filter(Boolean);
+  const plain = [...(dt.files || [])];
+  let uri = '';
+  try { uri = (dt.getData('text/uri-list') || '').split(/\r?\n/).find(l => l && !l.startsWith('#')) || ''; } catch (er) {}
+  if (!uri) { try { const m = (dt.getData('text/html') || '').match(/<img[^>]+src="([^"]+)"/i); if (m) uri = m[1].replace(/&amp;/g, '&'); } catch (er) {} }
   (async () => {
-    if (!entries.length) return loadFiles(plain);
-    const out = [];
-    const walk = async (en) => {
-      if (en.isFile) await new Promise(r => en.file(f => { out.push(f); r(); }, () => r()));
-      else if (en.isDirectory) {
-        const rd = en.createReader(); let batch;
-        do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of batch) await walk(x); } while (batch.length);
+    let out = [];
+    if (entries.length) {
+      const walk = async (en) => {
+        if (en.isFile) await new Promise(r => en.file(f => { out.push(f); r(); }, () => r()));
+        else if (en.isDirectory) {
+          const rd = en.createReader(); let batch;
+          do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const x of batch) await walk(x); } while (batch.length);
+        }
+      };
+      for (const en of entries) { try { await walk(en); } catch (er) { console.error(er); } }
+    }
+    if (!out.length) out = plain.length ? plain : itemFiles; // フォルダ探索で取れなかったときの予備
+    if (!out.length && uri) {
+      try { out = [await filesFromUrl(uri)]; }
+      catch (er) {
+        toast('Webページから直接ドラッグした画像は、そのサイトの制限で読み込めませんでした。いったんPCに保存してからドロップしてください', 'warn', 6500);
+        return;
       }
-    };
-    for (const en of entries) await walk(en);
+    }
     await loadFiles(out);
   })().catch(err => toast('ドロップの処理に失敗: ' + err.message, 'err'));
 });
@@ -1829,7 +1890,7 @@ async function readZip(blob) {
   }
   return out;
 }
-const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' };
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', pjpeg: 'image/jpeg', pjp: 'image/jpeg', ico: 'image/x-icon', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' };
 const extOf = (blob) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/avif': 'avif' })[blob.type] || 'png';
 async function exportProject() {
   try {
