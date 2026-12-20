@@ -81,6 +81,19 @@ body.playing #curBar{opacity:.35}
 body:not(.playing) #charLayer .chara img{pointer-events:auto;cursor:grab}
 body:not(.playing) #charLayer .chara.dragging img{cursor:grabbing}
 .chara.sel img{filter:drop-shadow(0 0 3px rgba(90,169,255,.95)) drop-shadow(0 0 10px rgba(90,169,255,.5))}
+/* 話者フォーカス：.chara(座標・拡大・反転) > .fw(明るさ・強調拡大・ピクッ) > img(.sel の光彩) と役割を分離 */
+.chara .fw{position:absolute;left:0;bottom:0;width:0;height:0;transform-origin:0 0;
+  filter:brightness(var(--br,1)) saturate(var(--sat,1));transform:scale(var(--fs,1));
+  transition:filter .35s ease,transform .3s cubic-bezier(.3,.75,.3,1)}
+.chara.calm .fw{--br:.82}
+.chara.dim .fw{--br:.58;--sat:.85}
+.chara.dim.soft .fw{--br:.7;--sat:.9}
+.chara.spk .fw{--br:1;--sat:1;--fs:1.04}
+.chara.sel .fw{--br:1;--sat:1}
+.chara .fw.hop{animation:hop .22s cubic-bezier(.3,.7,.4,1)}
+.chara .fw.hopS{animation:hopS .2s ease-out}
+@keyframes hop{0%{translate:0 0}40%{translate:0 var(--hop,-8px)}100%{translate:0 0}}
+@keyframes hopS{0%{translate:0 0}45%{translate:0 var(--hopS,-3px)}100%{translate:0 0}}
 #glow{opacity:0;transition:opacity 1.2s ease;mix-blend-mode:screen}
 #glow.on{opacity:1}
 #glow .tint{position:absolute;inset:0;background:linear-gradient(to top,rgba(255,120,40,.22),rgba(255,110,40,.06) 55%,rgba(0,0,0,0) 80%)}
@@ -120,8 +133,19 @@ body:not(.playing) #charLayer .chara.dragging img{cursor:grabbing}
 #msgWin.show{opacity:1}
 #msgWin.userhide{opacity:0 !important}
 #msgWin.narr #msgText{color:#e9ecf5}
+#msgWin.mono #msgText{color:#c8d8f0}
+#msgTail{position:absolute;top:-17px;left:584px;width:30px;height:17px;margin-left:-15px;opacity:0;pointer-events:none;
+  transition:left .38s cubic-bezier(.3,.75,.3,1),opacity .2s ease}
+#msgTail::before,#msgTail::after{content:"";position:absolute;inset:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#msgTail::before{background:rgba(255,255,255,.2)}
+#msgTail::after{inset:3px 4px 0;background:rgba(12,14,24,.82)}
+#msgTail.show{opacity:1}
+#msgTail.mono::before,#msgTail.mono::after{clip-path:none;border-radius:50%}
+#msgTail.mono::before{inset:auto;left:9px;top:5px;width:12px;height:12px;background:rgba(200,216,240,.55)}
+#msgTail.mono::after{inset:auto;left:2px;top:-8px;width:7px;height:7px;background:rgba(200,216,240,.4)}
 #nameBox{position:absolute;left:30px;top:-27px;padding:4px 24px;border-radius:10px;font-size:24px;font-weight:700;color:#ffe3c0;
-  background:linear-gradient(#3e2c19,#2a1b0f);border:2px solid rgba(255,200,140,.5);box-shadow:0 4px 12px rgba(0,0,0,.4);display:none;
+  background:linear-gradient(var(--nbg1,#3e2c19),var(--nbg2,#2a1b0f));border:2px solid var(--nc,rgba(255,200,140,.5));border-left:7px solid var(--nc,rgba(255,200,140,.5));
+  box-shadow:0 4px 12px rgba(0,0,0,.4);display:none;transition:border-color .25s,background .25s;
   font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif}
 #msgText{white-space:pre-wrap;word-break:break-all;text-shadow:0 2px 4px rgba(0,0,0,.6)}
 #nextIcon{position:absolute;right:28px;bottom:14px;font-size:20px;color:#ffd6a3;opacity:0;animation:blink 1s infinite}
@@ -280,7 +304,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
               <div id="mood" class="layer"><div class="soft"></div><div class="tone"></div><div class="vig"></div></div>
               <canvas id="speedLines" class="layer" width="1280" height="720"></canvas>
               <div id="dark" class="layer"></div>
-              <div id="msgWin"><div id="nameBox"></div><div id="msgText"></div><div id="nextIcon">▼</div></div>
+              <div id="msgWin"><div id="msgTail"></div><div id="nameBox"></div><div id="msgText"></div><div id="nextIcon">▼</div></div>
             </div>
           </div>
         </div>
@@ -291,6 +315,7 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
         <button id="btnPrev" title="戻る（← / BackSpace / 右クリック）">◀ 戻る</button>
         <button id="btnNext" class="primary" title="次へ（Space / Enter / クリック）">次へ ▶</button>
         <button id="btnStop" title="再生をやめて編集に戻る（Esc）">■ 編集に戻る</button>
+        <button id="btnFocus" class="on" title="話していないキャラを暗くし、話者を強調（暗転・拡大・ピクッ・しっぽ）">💡 話者強調</button>
         <button id="btnHideMsg" title="メッセージ枠の表示/非表示（H、エディタ入力中は Ctrl+H）">👁 枠切替</button>
         <span class="small">文字送り</span>
         <select id="speedSel">
@@ -359,7 +384,9 @@ body.playing #modeBadge{color:var(--accent);border-color:rgba(240,162,74,.5)}
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
     <tr><td>演出 暗転 ／ 演出 解除</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）</td></tr>
-    <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行</td></tr>
+    <tr><td>話者名「セリフ」</td><td>名前枠付きで表示（<code>話者名: セリフ</code> でも可）。<code>\n</code> で改行。名前枠の色はキャラごとに自動で付きます</td></tr>
+    <tr><td>話者名『心の声』</td><td>二重かぎ括弧は「心の声」。文字が淡い青白になり、吹き出しのしっぽが丸ポツになります</td></tr>
+    <tr><td>💡 話者強調</td><td>話者名と同じ<b>キャラID</b>の立ち絵を自動で明るく・少し大きく・最前面にし、他のキャラを暗くします。喋り始めに軽く跳ね、枠のしっぽが話者を指します。場にいない話者やナレーションでは全員を少し落ち着いた明るさに。ボタンでON/OFF（設定は保存）</td></tr>
     <tr><td>それ以外の文</td><td>ナレーション／モノローグ（名前なし）</td></tr>
     <tr><td>// コメント</td><td><code>//</code> や <code>#</code> で始まる行と空行は無視</td></tr>
   </table>
@@ -599,7 +626,7 @@ function parseLine(raw) {
   let m = t.match(/^([^「」『』:：\s\u3000]{1,24})[\s\u3000]*([「『])([\s\S]*?)([」』])?[\s\u3000]*$/);
   if (m) {
     const close = m[2] === '『' ? '』' : '」';
-    return { type: 'say', name: m[1], text: m[2] + m[3] + close };
+    return { type: 'say', name: m[1], text: m[2] + m[3] + close, mono: m[2] === '『' };
   }
   m = t.match(/^([^「」『』:：\s\u3000]{1,24})[\s\u3000]*[:：][\s\u3000]*(.+)$/);
   if (m && !/^https?$/i.test(m[1])) return { type: 'say', name: m[1], text: m[2] };
@@ -650,7 +677,7 @@ function applyPreset(o, imgName) {
 const ALL = ['全員','全部','みんな','all','*'];
 function applyLine(st, p, i, warns) {
   const W = (msg) => { if (warns) warns.push({ line: i, msg }); };
-  if (p.type === 'say') { st.msg = { name: p.name, text: fmtText(p.text), line: i }; return; }
+  if (p.type === 'say') { st.msg = { name: p.name, text: fmtText(p.text), line: i, mono: !!p.mono }; return; }
   if (p.type === 'narr') { st.msg = { name: '', text: fmtText(p.text), line: i }; return; }
   if (p.type !== 'cmd') return;
   const a = p.args;
@@ -792,9 +819,12 @@ function renderChars(st, instant) {
       el.className = 'chara'; el.dataset.id = id;
       el.style.left = c.pos + '%'; el.style.zIndex = c.z;
       el.style.transform = charTransform(c, instant ? 0 : 16);
-      el.appendChild(makeCharImg(src));
+      const fw = document.createElement('div'); fw.className = 'fw';
+      fw.addEventListener('animationend', () => fw.classList.remove('hop', 'hopS'));
+      fw.appendChild(makeCharImg(src));
+      el.appendChild(fw);
       charLayer.appendChild(el);
-      r = { el, url: src.url, c: c0 };
+      r = { el, fw, url: src.url, c: c0 };
       R.chars.set(id, r);
       if (!instant) void el.offsetWidth;
       el.classList.add('show');
@@ -807,11 +837,11 @@ function renderChars(st, instant) {
     r.el.style.transform = charTransform(c, 0);
     if (src.url !== r.url) { // 表情差分：クロスフェード
       r.url = src.url;
-      const olds = [...r.el.querySelectorAll('img')];
+      const olds = [...r.fw.querySelectorAll('img')];
       const ni = makeCharImg(src);
-      if (instant) { olds.forEach(o => o.remove()); r.el.appendChild(ni); }
+      if (instant) { olds.forEach(o => o.remove()); r.fw.appendChild(ni); }
       else {
-        ni.classList.add('fadein'); r.el.appendChild(ni); void ni.offsetWidth; ni.classList.remove('fadein');
+        ni.classList.add('fadein'); r.fw.appendChild(ni); void ni.offsetWidth; ni.classList.remove('fadein');
         olds.forEach(o => { o.classList.add('fadeout'); setTimeout(() => o.remove(), 320); });
       }
     }
@@ -848,8 +878,10 @@ function renderMsg(st, opt) {
   if (!m) { stopTyping(); msgWin.classList.remove('show', 'done'); msgText.textContent = ''; return; }
   msgWin.classList.add('show');
   msgWin.classList.toggle('narr', !m.name);
+  msgWin.classList.toggle('mono', !!m.mono);
   nameBox.style.display = m.name ? 'block' : 'none';
   nameBox.textContent = m.name || '';
+  if (m.name) applyNameColor(m.name);
   if (opt.type && pref.speed > 0) typeText(m.text);
   else { stopTyping(); msgText.textContent = m.text; msgWin.classList.add('done'); }
 }
@@ -864,8 +896,79 @@ function render(st, opt = {}) {
   safe(() => linesSet(st.lines));
   safe(() => darkEl.classList.toggle('on', st.dark));
   safe(() => renderMsg(st, opt));
+  safe(() => applyFocus(st, opt));
   if (instant) { void shaker.offsetWidth; requestAnimationFrame(() => shaker.classList.remove('noanim')); }
 }
+/* ======================= 話者フォーカス ======================= */
+const msgTail = $('#msgTail');
+let focusOn = pref.focus !== false, lastState = null, lastSpeakerId = null, lastFocusLine = -1;
+const idKey = (s) => norm(s).toLowerCase().replace(/\s/g, '');
+function nameHue(name) {
+  let h = 2166136261; const k = idKey(name);
+  for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 360;
+}
+function applyNameColor(name) {
+  const hue = nameHue(name);
+  nameBox.style.setProperty('--nc', `hsl(${hue},48%,62%)`);
+  nameBox.style.setProperty('--nbg1', `hsl(${hue},28%,22%)`);
+  nameBox.style.setProperty('--nbg2', `hsl(${hue},30%,13%)`);
+}
+function speakerIdFor(st) {
+  const m = st && st.msg;
+  if (!m || !m.name) return null;
+  const k = idKey(m.name);
+  for (const id of Object.keys(st.chars)) if (idKey(id) === k && R.chars.has(id)) return id;
+  return null;
+}
+function updateTail() {
+  const st = lastState, m = st && st.msg;
+  const sid = focusOn ? speakerIdFor(st) : null;
+  const r = sid ? R.chars.get(sid) : null;
+  if (!r || !m) { msgTail.classList.remove('show'); return; }
+  const c = effChar(sid, r.c);
+  const winW = BASE_W - 56 * 2;
+  const x = Math.max(44, Math.min(winW - 44, c.pos / 100 * BASE_W - 56));
+  msgTail.style.left = x + 'px';
+  msgTail.classList.toggle('mono', !!m.mono);
+  msgTail.classList.add('show');
+}
+function applyFocus(st, opt = {}) {
+  lastState = st;
+  const m = st && st.msg;
+  const sid = speakerIdFor(st);
+  for (const [id, r] of R.chars) {
+    r.el.classList.remove('spk', 'dim', 'calm', 'soft');
+    r.el.style.zIndex = r.c.z;
+    if (!focusOn || !m) continue;
+    if (sid) {
+      if (id === sid) { r.el.classList.add('spk'); r.el.style.zIndex = 1000 + (r.c.z || 0); }
+      else { r.el.classList.add('dim'); if (m.mono) r.el.classList.add('soft'); }
+    } else r.el.classList.add('calm');
+  }
+  updateTail();
+  // 喋り始めの「ピクッ」：再生中は新しい行ごと（同じ話者の連続は控えめ）、編集中は話者が替わった瞬間だけ
+  const line = m ? m.line : -1;
+  if (focusOn && sid && line !== lastFocusLine && !opt.instant) {
+    const same = sid === lastSpeakerId;
+    if (mode === 'play' || !same) {
+      const r = R.chars.get(sid);
+      const s = Math.max(0.05, effChar(sid, r.c).scale);
+      r.fw.style.setProperty('--hop', (-8 / s) + 'px');
+      r.fw.style.setProperty('--hopS', (-3 / s) + 'px');
+      r.fw.classList.remove('hop', 'hopS'); void r.fw.offsetWidth;
+      r.fw.classList.add(same ? 'hopS' : 'hop');
+    }
+  }
+  lastFocusLine = line;
+  lastSpeakerId = m ? sid : null;
+}
+function setFocus(on) {
+  focusOn = on; pref.focus = on; savePref();
+  $('#btnFocus').classList.toggle('on', on);
+  if (lastState) applyFocus(lastState, { instant: true });
+}
+
 function shake() { shaker.classList.remove('shake'); void shaker.offsetWidth; shaker.classList.add('shake'); }
 shaker.addEventListener('animationend', (e) => { if (e.target === shaker) shaker.classList.remove('shake'); });
 
@@ -1092,6 +1195,7 @@ function applyAdj() {
   r.el.style.transform = charTransform(c, 0);
   adjCmd.textContent = adjCommand();
   adjPanel.classList.add('show');
+  updateTail();
   charLayer.querySelectorAll('.chara.sel').forEach(e => { if (e !== r.el) e.classList.remove('sel'); });
   r.el.classList.add('sel');
 }
@@ -1102,6 +1206,7 @@ function clearAdj(silent) {
   charLayer.querySelectorAll('.chara.sel').forEach(e => e.classList.remove('sel'));
   const r = R.chars.get(id);
   if (r && !silent) { r.el.style.left = r.c.pos + '%'; r.el.style.transform = charTransform(r.c, 0); }
+  safe(updateTail);
 }
 function startAdj(id) {
   const r = R.chars.get(id);
@@ -1486,6 +1591,8 @@ $('#btnPlayStart').onclick = () => playFromStart();
 $('#btnPlayHere').onclick = () => playFromCursor();
 $('#btnStop').onclick = () => { exitPlay(); editor.focus(); };
 $('#btnHideMsg').onclick = () => toggleUserHide();
+$('#btnFocus').onclick = () => setFocus(!focusOn);
+$('#btnFocus').classList.toggle('on', focusOn);
 
 // ボタン押下でフォーカスを奪わない（Spaceの二重発火防止＆エディタのカーソル維持）
 document.addEventListener('mousedown', (e) => { if (e.target.closest('button, .thumb')) e.preventDefault(); });
@@ -1871,6 +1978,7 @@ const SAMPLE = `// ===== ADV Maker サンプル台本 =====
 演出 集中線OFF
 キャラ 少女 少女_通常 中央 1.1
 少女「……風、かな」
+少女『……本当は、ちょっと怖かった』
 
 // ↓わざと存在しない画像を指定（エラーでも止まらず仮表示で続行します）
 キャラ 謎 謎の影 左 0.9
