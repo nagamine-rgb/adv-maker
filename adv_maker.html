@@ -164,6 +164,16 @@ body.reduce #fog i{animation:none}
 #sparkCv{opacity:0;transition:opacity 1s ease}
 #sparkCv.on{opacity:1}
 #msgWin.scrhide{opacity:0 !important;pointer-events:none}
+#pinkWrap{z-index:5;opacity:0;transition:opacity 1.2s ease}#pinkWrap.on{opacity:1}
+#pinkWrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#pinkWrap .tint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,150,190,.22),rgba(255,120,170,.08) 60%,rgba(0,0,0,0));mix-blend-mode:screen}
+#heartCv{z-index:5;opacity:0;transition:opacity 1s ease}#heartCv.on{opacity:1}
+#vlines{z-index:6;opacity:0;transition:opacity .8s ease}#vlines.on{opacity:1}
+#vlines i{position:absolute;top:0;left:var(--x);width:var(--w);height:var(--h);background:linear-gradient(rgba(12,4,10,.92),rgba(12,4,10,.6) 60%,rgba(12,4,10,0))}
+#emoLayer{z-index:3}
+.emo{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;animation:emoPop 1.3s ease-out forwards}
+.emo svg{width:100%;height:100%;overflow:visible}
+@keyframes emoPop{0%{opacity:0;transform:scale(.3) translateY(10px)}14%{opacity:1;transform:scale(1.15)}24%{transform:scale(1)}78%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-30px)}}
 #shaker.shake{animation:shake .55s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{0%,100%{transform:translate(0,0)}10%{transform:translate(-16px,7px)}20%{transform:translate(14px,-9px)}30%{transform:translate(-12px,5px)}
   40%{transform:translate(10px,8px)}50%{transform:translate(-8px,-6px)}60%{transform:translate(6px,4px)}70%{transform:translate(-4px,-3px)}80%{transform:translate(3px,2px)}90%{transform:translate(-1px,1px)}}
@@ -376,6 +386,7 @@ body.playing #btnPlayHere{display:none}
               <div id="bgLayer" class="layer"></div>
               <div id="todBg" class="layer"><div class="ev1"></div><div class="ev2"></div><div class="ni1"></div><div class="ni2"></div><div class="mo1"></div><div class="cl1"></div></div>
               <div id="charLayer" class="layer"></div>
+              <div id="emoLayer" class="layer"></div>
               </div>
               <div id="fog" class="layer"><i class="a"></i><i class="b"></i></div>
               <div id="glow" class="layer"><div class="tint"></div><div class="g1"></div><div class="g2"></div></div>
@@ -383,6 +394,9 @@ body.playing #btnPlayHere{display:none}
               <canvas id="sparkCv" class="layer" width="1280" height="720"></canvas>
               <div id="rainWrap" class="layer"><div class="tint"></div><canvas id="rainCv" width="1280" height="720"></canvas></div>
               <div id="mood" class="layer"><div class="soft"></div><div class="tone"></div><div class="vig"></div></div>
+              <div id="pinkWrap" class="layer"><div class="tint"></div><canvas id="pinkCv" width="1280" height="720"></canvas></div>
+              <canvas id="heartCv" class="layer" width="1280" height="720"></canvas>
+              <div id="vlines" class="layer"></div>
               <canvas id="speedLines" class="layer" width="1280" height="720"></canvas>
               <div id="dark" class="layer"></div>
               <div id="white" class="layer"></div><div id="tone" class="layer"></div><div id="flash" class="layer"></div>
@@ -462,7 +476,8 @@ body.playing #btnPlayHere{display:none}
     <tr><td>キャラ ID 画像名 [位置] [大きさ] [縦位置]</td><td>立ち絵を表示。同じIDなら表情差分としてクロスフェード。位置は <b>左 / やや左 / 中央 / やや右 / 右</b> または <code>42%</code>。大きさは倍率（例 0.9, 1.8）。既存キャラは省略すると今の値のまま</td></tr>
     <tr><td>縦位置 下150 / 上80 / y=150</td><td>立ち絵を上下にずらす（px）。<b>正の値（下）で下がる</b>ので、拡大しても顔を画面内に収められます。例：<code>キャラ 主人公 主人公_通常 中央 1.8 下350</code></td></tr>
     <tr><td>バストアップ / アップ / 全身</td><td>倍率と縦位置を自動で決めるプリセット（1.35倍 / 1.6倍 / 等倍に戻す）。例：<code>キャラ 少女 少女_通常 中央 バストアップ</code></td></tr>
-    <tr><td>移動 ID [位置] [大きさ] [縦位置]</td><td>表示中のキャラをスライド移動・拡大縮小（プリセットも可）</td></tr>
+    <tr><td>移動 ID [位置] [大きさ] [縦位置] [秒]</td><td>表示中のキャラをスライド移動・拡大縮小（プリセットも可）。末尾に秒を付けるとその時間をかけて動く（例：<code>移動 少女 左 1秒</code>）。0〜10 秒</td></tr>
+    <tr><td>ジャンプ ID ／ 震え ID [秒] ／ お辞儀 ID</td><td>立ち絵だけを動かす一度きりの動き。ジャンプは跳ねる、震えは小刻みに揺れる（既定 1 秒）、お辞儀は少し下がって戻る</td></tr>
     <tr><td>反転 ID</td><td>左右反転トグル（<code>反転 全員</code> も可）</td></tr>
     <tr><td>消す ID ／ 消す 全員</td><td>立ち絵をフェードアウト</td></tr>
     <tr class="grp"><td colspan="2">文章</td></tr>
@@ -484,6 +499,12 @@ body.playing #btnPlayHere{display:none}
     <tr><td>演出 ムードON ／ ムードOFF</td><td>四隅を暗くするビネット＋ほのかなピンク〜暖色の艶フィルター</td></tr>
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
+    <tr><td>演出 振動 [秒] [弱／強]</td><td>指定秒数、画面を連続的に揺らす（既定 1 秒、0.2〜10 秒）。強さは弱・既定・強。止まらずに進みます</td></tr>
+    <tr><td>演出 汗 ID ／ 怒り ／ 驚き ／ 疑問 ／ ハート ／ 音符</td><td>キャラの頭の横に感情アイコンを一時表示（約1.3秒で消えます）。同じキャラには新しいアイコンが前のものに替わります</td></tr>
+    <tr><td>演出 ピンクON ／ OFF</td><td>淡いピンクの光と柔らかい玉ボケがゆっくり浮かびます（恋愛・ロマンチックな場面に）</td></tr>
+    <tr><td>演出 ハートON ／ OFF</td><td>半透明の小さなハートが下から上へ浮かんで消えます</td></tr>
+    <tr><td>演出 縦線ON ／ OFF</td><td>画面上部から垂れる暗い縦線（落胆・絶望の表現）</td></tr>
+    <tr><td>演出 ぼかしON [px] ／ ぼかしOFF</td><td>背景画像だけをぼかします（既定 6px、0〜30px）。立ち絵とメッセージ枠は鮮明なまま</td></tr>
     <tr><td>演出 暗転 [秒] ／ 演出 解除 [秒]</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）。秒は 0〜10（既定 0.9 秒）。フェード中も次の行は進みます。<b>解除</b>はホワイトアウトも戻します</td></tr>
     <tr><td>演出 フラッシュ [秒] ／ 演出 赤フラッシュ ／ 演出 フラッシュ #色 [秒]</td><td>画面が一瞬光って消えます（既定 0.5 秒、0.1〜3 秒。色は <code>#00ffff</code> のように指定）。止まらずに進みます</td></tr>
     <tr><td>演出 セピア ／ 演出 モノクロ ／ 演出 色調解除</td><td>回想などの色調。セピアとモノクロは入れ替わります。時間帯（夕方など）とは重ねられ、色調解除では時間帯は残ります</td></tr>
@@ -503,7 +524,7 @@ body.playing #btnPlayHere{display:none}
   <ul>
     <li><b>次へ</b>：Space / Enter / → / プレビューをクリック　<b>戻る</b>：← / BackSpace / プレビューを右クリック</li>
     <li><b>メッセージ枠の表示切替</b>：H（エディタ入力中は Ctrl+H）または「👁 枠切替」ボタン</li>
-    <li><b>🌙 軽減</b>：フラッシュ・揺れを弱め、粒子を減らします（待機の時間や進行は変わりません。設定は保存されます）</li>
+    <li><b>🌙 軽減</b>：フラッシュを弱め、揺れ・振動は行わず、粒子を減らします（待機の時間や進行は変わりません。設定は保存されます）</li>
     <li><b>今の行から再生</b>：Ctrl+Enter　<b>編集に戻る</b>：Esc またはエディタをクリック　<b>保存</b>：Ctrl+S（.txt）</li>
     <li>エラー（存在しない画像・引数不足など）があっても止まらず、その行をスキップ（立ち絵は仮表示）して続行します。右上の ⚠ バッジ・行番号の ● から該当行へジャンプできます。</li>
   </ul>
@@ -783,7 +804,8 @@ const CMD = {
   'パン':'pan','pan':'pan','スクロール':'pan','チルト':'pan','ティルト':'pan',
   'カメラ':'camera','camera':'camera',
   '枠消し':'hidemsg','枠消す':'hidemsg','メッセージ消し':'hidemsg','メッセージ非表示':'hidemsg','窓消し':'hidemsg','ウィンドウ消し':'hidemsg',
-  '待機':'wait','wait':'wait','枠非表示':'frameoff','枠表示':'frameon'
+  '待機':'wait','wait':'wait','枠非表示':'frameoff','枠表示':'frameon',
+  'ジャンプ':'jump','jump':'jump','震え':'tremble','tremble':'tremble','お辞儀':'bow','bow':'bow'
 };
 const POS = { '左':15,'ひだり':15,'left':15,'やや左':32,'左寄り':32,'中央':50,'中':50,'真ん中':50,'まんなか':50,'center':50,
   'やや右':68,'右寄り':68,'右':85,'みぎ':85,'right':85 };
@@ -793,7 +815,7 @@ const FX = {
   '雨on':'rainOn','雨':'rainOn','rainon':'rainOn','rain':'rainOn','雨off':'rainOff','rainoff':'rainOff',
   'ムードon':'moodOn','ムード':'moodOn','moodon':'moodOn','mood':'moodOn','ムードoff':'moodOff','moodoff':'moodOff',
   '集中線on':'linesOn','集中線':'linesOn','lineson':'linesOn','集中線off':'linesOff','linesoff':'linesOff',
-  '揺れ':'shake','ゆれ':'shake','シェイク':'shake','振動':'shake','shake':'shake','揺らす':'shake',
+  '揺れ':'shake','ゆれ':'shake','シェイク':'shake','shake':'shake','揺らす':'shake',
   '暗転':'dark','フェードアウト':'dark','blackout':'dark','fadeout':'dark',
   '解除':'undark','明転':'undark','暗転解除':'undark','フェードイン':'undark','fadein':'undark',
   '夕方':'todEvening','夕焼け':'todEvening','夕暮れ':'todEvening','黄昏':'todEvening','evening':'todEvening','sunset':'todEvening',
@@ -805,9 +827,15 @@ const FX = {
   'ホワイトアウト':'white','whiteout':'white',
   '霧on':'fogOn','霧':'fogOn','fogon':'fogOn','fog':'fogOn','霧off':'fogOff','fogoff':'fogOff',
   'キラキラon':'sparkOn','キラキラ':'sparkOn','sparkon':'sparkOn','sparkleon':'sparkOn','キラキラoff':'sparkOff','sparkoff':'sparkOff','sparkleoff':'sparkOff',
-  '全解除':'clearAll','clearall':'clearAll'
+  '全解除':'clearAll','clearall':'clearAll',
+  'ピンクon':'pinkOn','ピンク':'pinkOn','pinkon':'pinkOn','pink':'pinkOn','ピンクoff':'pinkOff','pinkoff':'pinkOff',
+  'ハートon':'heartOn','hearton':'heartOn','ハートoff':'heartOff','heartoff':'heartOff',
+  '縦線on':'vlinesOn','縦線':'vlinesOn','vlineson':'vlinesOn','縦線off':'vlinesOff','vlinesoff':'vlinesOff',
+  'ぼかしon':'blurOn','ぼかし':'blurOn','blur':'blurOn','ぼかしoff':'blurOff','blurOff':'blurOff',
+  '振動':'vibrate','vibrate':'vibrate'
 };
-const INSTANT_FX = ['dark','undark','shake','white','sepia','mono','toneoff','clearAll'];
+const INSTANT_FX = ['dark','undark','shake','white','sepia','mono','toneoff','clearAll','vibrate'];
+const EMO = { '汗':'sweat','怒り':'anger','驚き':'surprise','疑問':'question','ハート':'heart','音符':'note' };
 const fxNorm = (s) => norm(s).toLowerCase().replace(/\s/g, '')
   .replace(/たき火|焚火|たきび|タキビ/g, '焚き火').replace(/^あめ/, '雨').replace(/むーど/g, 'ムード')
   .replace(/オン/g, 'on').replace(/オフ/g, 'off');
@@ -821,6 +849,10 @@ function parseLine(raw) {
   const head = norm(toks[0]).toLowerCase();
   if (CMD[head]) {
     const p = { type: 'cmd', cmd: CMD[head], args: toks.slice(1) };
+    if (p.cmd === 'move' || p.cmd === 'jump' || p.cmd === 'tremble' || p.cmd === 'bow') { // 秒指定（移動 セレナ 左 1秒）
+      const ti = p.args.findIndex(t => /^\d+(\.\d+)?(秒|s|sec)$/i.test(norm(t)));
+      if (ti >= 0) { p.secRaw = parseFloat(norm(p.args[ti])); p.sec = Math.max(0, Math.min(10, p.secRaw)); p.args = p.args.filter((_, i) => i !== ti); }
+    }
     if (p.cmd === 'fx') {
       let rest = p.args;
       const ki = rest.findIndex(t => /^(キャラ|char|chara)\s*[=:]?\s*\d*(\.\d+)?$/i.test(norm(t)) && /\d/.test(norm(t)));
@@ -830,8 +862,16 @@ function parseLine(raw) {
       if (si >= 0) { p.secRaw = parseFloat(norm(rest[si])); rest = rest.filter((_, i) => i !== si); }
       const ci = rest.findIndex(t => /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(norm(t)));
       if (ci >= 0) { p.color = norm(rest[ci]).toLowerCase(); rest = rest.filter((_, i) => i !== ci); }
+      // 感情アイコン（演出 汗 セレナ）
+      const eh = rest.length >= 2 && Object.prototype.hasOwnProperty.call(EMO, norm(rest[0])) ? EMO[norm(rest[0])] : null;
+      // 強さ（振動 2秒 強）・ぼかしの数値（ぼかしON 8）
+      const lv = rest.findIndex(t => ['強','弱','強め','弱め'].includes(norm(t)));
+      if (lv >= 0) { p.level = /強/.test(norm(rest[lv])) ? 'strong' : 'weak'; rest = rest.filter((_, i) => i !== lv); }
+      const bl = /^ぼかし/.test(norm(rest[0] || '')) ? rest.findIndex((t, i) => i > 0 && /^\d+(\.\d+)?(px)?$/i.test(norm(t))) : -1;
+      if (bl >= 0) { p.num = parseFloat(norm(rest[bl])); rest = rest.filter((_, i) => i !== bl); }
       const ft = norm(rest.join('')).toLowerCase();
-      if (/^(赤)?フラッシュ$|^(red)?flash$/.test(ft)) { p.fx = 'flash'; p.red = /^(赤|red)/.test(ft); }
+      if (eh) { p.fx = 'emo'; p.emo = eh; p.id = rest[1]; }
+      else if (/^(赤)?フラッシュ$|^(red)?flash$/.test(ft)) { p.fx = 'flash'; p.red = /^(赤|red)/.test(ft); }
       else p.fx = fxKind(rest);
     }
     if (p.cmd === 'wait') { // 待機 1秒 / 待機 0.5s（単位省略時は秒）
@@ -858,7 +898,7 @@ const fmtText = (s) => String(s).replace(/\\n/g, '\n');
 
 /* ======================= シミュレータ（状態計算） ======================= */
 const newState = () => ({ bg: null, chars: {}, order: 0, fire: false, rain: false, mood: false, lines: false, dark: false, msg: null, tod: 'day', todK: 0.5,
-  white: false, fog: false, sparkle: false, tone: null, frame: true, fadeSec: 0.9 });
+  white: false, fog: false, sparkle: false, tone: null, frame: true, fadeSec: 0.9, pink: false, heart: false, vlines: false, blur: 0 });
 function parseOpts(tokens, W) {
   const o = { pos: null, scale: null, y: null, preset: null };
   for (const tk of tokens) {
@@ -904,7 +944,13 @@ function applyLine(st, p, i, warns) {
   if (p.type === 'narr') { st.msg = { name: '', text: fmtText(p.text), line: i }; return; }
   if (p.type !== 'cmd') return;
   const a = p.args;
+  if (p.type === 'cmd' && ['move','jump','tremble','bow'].includes(p.cmd) && p.secRaw != null && (p.secRaw < 0 || p.secRaw > 10))
+    W(`時間「${p.secRaw}秒」は 0〜10 秒に丸めました`);
   switch (p.cmd) {
+    case 'jump': case 'tremble': case 'bow': // 立ち絵だけの動き（状態は持たず、通過時に一度だけ）
+      if (!a.length) { W('ジャンプ・震え・お辞儀には ID が必要です（例: 震え セレナ）'); return; }
+      if (!st.chars[a[0]]) W(`キャラ『${a[0]}』は表示されていません（スキップ）`);
+      return;
     case 'bg': {
       const name = a.join(' ');
       if (!name) { W('「背景」の画像名がありません（例: 背景 夜の焚き火）'); return; }
@@ -992,7 +1038,23 @@ function applyLine(st, p, i, warns) {
         case 'flash': // 瞬間演出：状態は持たず、再生で通過したときだけ光る
           if (p.secRaw != null && (p.secRaw < 0.1 || p.secRaw > 3)) W(`フラッシュ時間「${p.secRaw}秒」は 0.1〜3 秒に丸めました`);
           return;
+        case 'pinkOn': st.pink = true; return;
+        case 'pinkOff': st.pink = false; return;
+        case 'heartOn': st.heart = true; return;
+        case 'heartOff': st.heart = false; return;
+        case 'vlinesOn': st.vlines = true; return;
+        case 'vlinesOff': st.vlines = false; return;
+        case 'blurOn': st.blur = blurOf(p, W); return;
+        case 'blurOff': st.blur = 0; return;
+        case 'vibrate': // 瞬間演出（通過時に一度だけ）
+          if (p.secRaw != null && (p.secRaw < 0.2 || p.secRaw > 10)) W(`振動の時間「${p.secRaw}秒」は 0.2〜10 秒に丸めました`);
+          return;
+        case 'emo': // 感情アイコン（瞬間演出）
+          if (!p.id) { W('感情アイコンは「演出 汗 ID」の形で書いてください（例: 演出 汗 セレナ）'); return; }
+          if (!st.chars[p.id]) W(`キャラ『${p.id}』は表示されていません（アイコンをスキップ）`);
+          return;
         case 'clearAll':
+          st.pink = false; st.heart = false; st.vlines = false; st.blur = 0;
           st.fire = false; st.rain = false; st.mood = false; st.lines = false; st.dark = false; st.white = false;
           st.fog = false; st.sparkle = false; st.tone = null; st.tod = 'day'; st.todK = 0.5; st.fadeSec = 0.9;
           return;
@@ -1003,7 +1065,7 @@ function applyLine(st, p, i, warns) {
           st.todK = k; return;
         }
         case 'shake': return; // 状態は持たない（再生/カーソル到達時に発火）
-        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線/霧/キラキラ ON・OFF、フラッシュ、セピア、モノクロ、色調解除、ホワイトアウト、揺れ、暗転、解除、全解除、夕方/夜/朝/曇り/昼）`); return;
+        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線/霧/キラキラ/ピンク/ハート/縦線/ぼかし ON・OFF、フラッシュ、振動、汗/怒り/驚き/疑問/ハート/音符、セピア、モノクロ、色調解除、ホワイトアウト、揺れ、暗転、解除、全解除、夕方/夜/朝/曇り/昼）`); return;
       }
     }
   }
@@ -1087,6 +1149,10 @@ const isStep = (p) => isMsg(p) || (p && p.type === 'cmd' && p.cmd === 'hidemsg')
 const isCam = (p) => p && p.type === 'cmd' && (p.cmd === 'zoom' || p.cmd === 'pan' || p.cmd === 'camera');
 const isShake = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'shake';
 const isFlash = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'flash';
+const isVibrate = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'vibrate';
+const isEmo = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'emo';
+const isClearAll = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'clearAll';
+const isAct = (p) => p && p.type === 'cmd' && (p.cmd === 'jump' || p.cmd === 'tremble' || p.cmd === 'bow');
 
 /* ======================= レンダラ ======================= */
 const R = { bgUrl: null, chars: new Map() };
@@ -1126,7 +1192,7 @@ function renderBG(st, instant) {
   if (instant) { el.classList.add('show'); olds.forEach(o => o.remove()); }
   else { void el.offsetWidth; el.classList.add('show'); olds.forEach(o => setTimeout(() => o.remove(), 800)); }
 }
-function renderChars(st, instant) {
+function renderChars(st, instant, moveDur) {
   for (const id of Object.keys(st.chars)) {
     const c0 = st.chars[id], c = effChar(id, c0);
     const info = c.img ? findImage(c.img) : null;
@@ -1150,6 +1216,11 @@ function renderChars(st, instant) {
       continue;
     }
     r.c = c0;
+    const md = moveDur && moveDur[id]; // 「移動 ID … 秒」：その秒数だけゆっくり動かす
+    if (md && !instant) {
+      r.el.style.transition = `left ${md}s cubic-bezier(.3,.75,.3,1), transform ${md}s cubic-bezier(.3,.75,.3,1)`;
+      clearTimeout(r.tt); r.tt = setTimeout(() => { r.el.style.transition = ''; }, md * 1000 + 60);
+    }
     r.el.style.left = c.pos + '%';
     r.el.style.zIndex = c.z;
     r.el.style.transform = charTransform(c, 0);
@@ -1205,9 +1276,10 @@ function renderMsg(st, opt) {
 }
 function render(st, opt = {}) {
   const instant = !!opt.instant;
+  if (!opt.transient) clearTransients(); // 感情アイコン・振動は再生で通過したときだけ
   if (instant) shaker.classList.add('noanim');
   safe(() => renderBG(st, instant));
-  safe(() => renderChars(st, instant));
+  safe(() => renderChars(st, instant, opt.moveDur));
   safe(() => { glow.classList.toggle('on', st.fire); embersSet(st.fire); });
   safe(() => rainSet(st.rain));
   safe(() => moodEl.classList.toggle('on', st.mood));
@@ -1219,6 +1291,10 @@ function render(st, opt = {}) {
   safe(() => sparkFx.set(st.sparkle));
   safe(() => setTone(st.tone, instant));
   safe(() => msgWin.classList.toggle('scrhide', !st.frame));
+  safe(() => pinkFx.set(st.pink));
+  safe(() => heartFx.set(st.heart));
+  safe(() => vlinesEl.classList.toggle('on', !!st.vlines));
+  safe(() => setBlur(st.blur));
   safe(() => setTimeOfDay(st.tod, st.todK, instant));
   safe(() => renderMsg(st, opt));
   safe(() => renderCamera(st, opt));
@@ -1319,9 +1395,16 @@ const isIdent = (m) => m.every((v, i) => Math.abs(v - I20[i]) < 1e-3);
 function applyTodM() {
   todBgM.setAttribute('values', todNow.bg.map(v => v.toFixed(4)).join(' '));
   todChM.setAttribute('values', todNow.ch.map(v => v.toFixed(4)).join(' '));
-  bgLayer.style.filter = isIdent(todNow.bg) ? '' : 'url(#todBgF)';
   charLayer.style.filter = isIdent(todNow.ch) ? '' : 'url(#todChF)';
+  applyBgFilters();
 }
+let blurPx = 0; // 背景ぼかし（背景画像と時間帯の層だけ。立ち絵と枠は鮮明）
+function applyBgFilters() {
+  const f = [isIdent(todNow.bg) ? '' : 'url(#todBgF)', blurPx ? `blur(${blurPx}px)` : ''].filter(Boolean).join(' ');
+  bgLayer.style.filter = f;
+  todBgEl.style.filter = blurPx ? `blur(${blurPx}px)` : '';
+}
+function setBlur(px) { const v = px || 0; if (v === blurPx) return; blurPx = v; applyBgFilters(); }
 function setTimeOfDay(tod, k, instant) {
   tod = TOD[tod] ? tod : 'day';
   k = Math.max(0, Math.min(1, k == null ? 0.5 : k));
@@ -1514,7 +1597,7 @@ function flashNow(p) { // 一瞬光って消える。連続しても前の光は
 function makeFx(cv, o) {
   const f = { ctx: cv.getContext('2d'), cv, parts: [], on: false, running: false, last: 0, acc: 0, o };
   f.set = (on) => {
-    f.on = !!on; cv.classList.toggle('on', f.on);
+    f.on = !!on; (o.wrap || cv).classList.toggle('on', f.on);
     if (f.on && !f.running) { f.running = true; f.last = performance.now(); requestAnimationFrame((t) => fxTick(f, t)); }
   };
   return f;
@@ -1563,6 +1646,102 @@ function setReduce(on) { // 🌙 軽減：フラッシュ・揺れを弱め、�
   pref.reduce = !!on; savePref();
   document.body.classList.toggle('reduce', pref.reduce);
   $('#btnReduce').classList.toggle('on', pref.reduce);
+}
+
+/* ======================= 第2弾の演出（ピンク・ハート・縦線・振動・感情アイコン・キャラ動作） ======================= */
+const emoLayer = $('#emoLayer'), vlinesEl = $('#vlines');
+(function buildVlines() { // 縦線は固定の配置（乱数を固定して毎回同じ形にする）
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) {
+    const e = document.createElement('i');
+    e.style.setProperty('--x', Math.round(60 + rnd() * 1160) + 'px');
+    e.style.setProperty('--h', Math.round(260 + rnd() * 380) + 'px');
+    e.style.setProperty('--w', (2 + rnd() * 4).toFixed(1) + 'px');
+    vlinesEl.appendChild(e);
+  }
+})();
+function heartPath(g, x, y, s) {
+  g.beginPath(); g.moveTo(x, y + s * 0.3);
+  g.bezierCurveTo(x, y - s * 0.3, x - s, y - s * 0.3, x - s, y + s * 0.1);
+  g.bezierCurveTo(x - s, y + s * 0.55, x - s * 0.35, y + s * 0.8, x, y + s);
+  g.bezierCurveTo(x + s * 0.35, y + s * 0.8, x + s, y + s * 0.55, x + s, y + s * 0.1);
+  g.bezierCurveTo(x + s, y - s * 0.3, x, y - s * 0.3, x, y + s * 0.3); g.closePath();
+}
+const pinkFx = makeFx($('#pinkCv'), {
+  wrap: $('#pinkWrap'), rate: 3.5, cap: 22,
+  spawn: () => { const life = 4 + Math.random() * 3; return { x: Math.random() * BASE_W, y: Math.random() * BASE_H, vx: (Math.random() - .5) * 14, vy: -(3 + Math.random() * 8), life, max: life, r: 14 + Math.random() * 30, a: 0.10 + Math.random() * 0.16, ph: Math.random() * 6.28 }; },
+  step: (p, dt) => { p.ph += dt; p.x += (p.vx + Math.sin(p.ph) * 6) * dt; p.y += p.vy * dt; },
+  draw: (g, p) => {
+    const k = p.life / p.max, fade = Math.min(1, (1 - k) * 3, k * 2) * p.a;
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+    gr.addColorStop(0, `rgba(255,200,222,${fade})`); gr.addColorStop(0.6, `rgba(255,150,190,${fade * 0.5})`); gr.addColorStop(1, 'rgba(255,150,190,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill();
+  }
+});
+const heartFx = makeFx($('#heartCv'), {
+  rate: 2.6, cap: 22,
+  spawn: () => { const life = 3.5 + Math.random() * 2; return { x: 80 + Math.random() * (BASE_W - 160), y: BASE_H + 30, vy: -(40 + Math.random() * 50), life, max: life, s: 9 + Math.random() * 10, a: 0.35 + Math.random() * 0.25, ph: Math.random() * 6.28 }; },
+  step: (p, dt) => { p.ph += dt * 2; p.x += Math.sin(p.ph) * 16 * dt; p.y += p.vy * dt; },
+  draw: (g, p) => { const k = p.life / p.max, fade = Math.min(1, (1 - k) * 5, k * 2) * p.a; g.fillStyle = `rgba(255,110,160,${fade})`; heartPath(g, p.x, p.y, p.s); g.fill(); }
+});
+function blurOf(p, W) { // ぼかしの強さ（px）。既定 6、0〜30
+  if (p.num == null) return 6;
+  if (p.num < 0 || p.num > 30) W(`ぼかし「${p.num}px」は 0〜30 に丸めました`);
+  return Math.max(0, Math.min(30, p.num));
+}
+let vibAnim = null;
+function vibrateNow(p) { // 指定秒数、画面を揺らす（強さ：弱/既定/強）。軽減時は行わない
+  if (pref.reduce) return;
+  const sec = Math.max(0.2, Math.min(10, p.secRaw != null ? p.secRaw : 1));
+  const amp = p.level === 'strong' ? 16 : p.level === 'weak' ? 6 : 10;
+  const n = Math.max(6, Math.round(sec * 1000 / 50)), frames = [];
+  for (let i = 0; i <= n; i++) {
+    const k = 1 - (i / n) * 0.5;
+    frames.push({ transform: `translate(${((Math.random() * 2 - 1) * amp * k).toFixed(1)}px, ${((Math.random() * 2 - 1) * amp * k * 0.6).toFixed(1)}px)`, offset: i / n });
+  }
+  frames[n].transform = 'translate(0px, 0px)';
+  if (vibAnim) vibAnim.cancel();
+  vibAnim = shaker.animate(frames, { duration: sec * 1000, easing: 'linear' });
+  vibAnim.onfinish = () => { vibAnim = null; };
+}
+const EMO_SVG = {
+  sweat: '<path d="M50 10 C62 34 76 48 76 66 A26 26 0 0 1 24 66 C24 48 38 34 50 10Z" fill="#8fdcff" stroke="#1b4f73" stroke-width="4"/>',
+  anger: '<path d="M50 14 a14 14 0 0 1 14 14 M86 50 a14 14 0 0 1 -14 14 M50 86 a14 14 0 0 1 -14 -14 M14 50 a14 14 0 0 1 14 -14" fill="none" stroke="#e0343a" stroke-width="10" stroke-linecap="round"/>',
+  surprise: '<path d="M50 10 L50 62" stroke="#ff4d5e" stroke-width="16" stroke-linecap="round"/><circle cx="50" cy="84" r="9" fill="#ff4d5e"/>',
+  question: '<path d="M32 36 Q32 14 50 14 Q68 14 68 34 Q68 48 52 56 L52 64" fill="none" stroke="#6ec6ff" stroke-width="10" stroke-linecap="round"/><circle cx="52" cy="84" r="7" fill="#6ec6ff"/>',
+  heart: '<path d="M50 88 C20 66 10 48 18 32 C26 18 44 20 50 34 C56 20 74 18 82 32 C90 48 80 66 50 88Z" fill="#ff5c9a"/>',
+  note: '<path d="M40 74 L40 20 L76 12 L76 64" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linejoin="round"/><circle cx="30" cy="76" r="10" fill="#ffe27a"/><circle cx="66" cy="66" r="10" fill="#ffe27a"/>'
+};
+function spawnEmo(kind, st, id) { // 頭の横に一時表示（立ち絵の位置・倍率に合わせる）
+  const c = st.chars[id]; if (!c || !EMO_SVG[kind]) return;
+  const g = charGeom(c);
+  const x = Math.round(g.x + 70 * c.scale), y = Math.round(Math.max(40, g.at(0.02)));
+  for (const old of [...emoLayer.children]) if (old.dataset.id === id) old.remove();
+  while (emoLayer.children.length >= 12) emoLayer.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'emo'; el.dataset.id = id;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${EMO_SVG[kind]}</svg>`;
+  el.addEventListener('animationend', () => el.remove());
+  emoLayer.appendChild(el);
+}
+function actNow(p) { // ジャンプ・震え・お辞儀（立ち絵だけを動かす）
+  const r = R.chars.get(p.args[0]); if (!r) return;
+  let frames, dur, easing = 'ease-in-out';
+  if (p.cmd === 'jump') { frames = [{ translate: '0px 0px' }, { translate: '0px -46px', offset: 0.4 }, { translate: '0px 0px' }]; dur = 520; }
+  else if (p.cmd === 'bow') { frames = [{ translate: '0px 0px' }, { translate: '0px 16px', offset: 0.4 }, { translate: '0px 0px' }]; dur = 900; }
+  else {
+    const sec = Math.max(0.2, Math.min(10, p.sec != null ? p.sec : 1)), n = Math.max(6, Math.round(sec * 1000 / 60));
+    frames = [];
+    for (let i = 0; i <= n; i++) frames.push({ translate: `${i === n ? 0 : (i % 2 ? 5 : -5) * (1 - (i / n) * 0.4)}px 0px`, offset: i / n });
+    dur = sec * 1000; easing = 'linear';
+  }
+  if (r.el._act) r.el._act.cancel();
+  r.el._act = r.el.animate(frames, { duration: dur, easing });
+}
+function clearTransients() { // 感情アイコンと振動を止めて消す
+  emoLayer.innerHTML = '';
+  if (vibAnim) { vibAnim.cancel(); vibAnim = null; }
 }
 
 /* ステージのフィット */
@@ -1757,16 +1936,27 @@ function revealPlayLine() {
 }
 function advanceTo(target, fromPos, typed) {
   const st = simulate(parsed, target);
-  let doShake = false, camAnim = false, flashP = null;
+  let doShake = false, camAnim = false, flashP = null, vibP = null, doClear = false;
+  const moveDur = {}, acts = {}, emos = [];
   for (let i = Math.max(0, fromPos + 1); i <= target; i++) {
-    if (isShake(parsed[i])) doShake = true;
-    if (isFlash(parsed[i])) flashP = parsed[i];
-    if (isCam(parsed[i])) camAnim = true;
+    const p = parsed[i];
+    if (isShake(p)) doShake = true;
+    if (isFlash(p)) flashP = p;
+    if (isCam(p)) camAnim = true;
+    if (isVibrate(p)) vibP = p;
+    if (isEmo(p)) emos.push(p);
+    if (isClearAll(p)) { doClear = true; vibP = null; emos.length = 0; }
+    if (p && p.type === 'cmd' && p.cmd === 'move' && p.sec > 0 && p.args.length) moveDur[p.args[0]] = p.sec;
+    if (isAct(p) && p.args.length) acts[p.args[0]] = p;
     const w = warnByLine.get(i); if (w) toast(`${i + 1}行目: ${w[0]}`);
   }
-  render(st, { type: typed, camAnim });
+  render(st, { type: typed, camAnim, moveDur, transient: true });
+  if (doClear) clearTransients();
   if (doShake) shake();
   if (flashP) flashNow(flashP);
+  if (vibP) vibrateNow(vibP);
+  for (const e of emos) spawnEmo(e.emo, st, e.id);
+  for (const id of Object.keys(acts)) actNow(acts[id]);
 }
 function playNext() {
   safe(() => {
