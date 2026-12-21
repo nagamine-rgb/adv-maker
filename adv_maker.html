@@ -161,8 +161,8 @@ body:not(.playing) #charLayer .chara.dragging img{cursor:grabbing}
 @keyframes fogA{from{transform:translateX(-140px)}to{transform:translateX(170px)}}
 @keyframes fogB{from{transform:translateX(150px)}to{transform:translateX(-170px)}}
 body.reduce #fog i{animation:none}
-#sparkCv{opacity:0;transition:opacity 1s ease}
-#sparkCv.on{opacity:1}
+.weather{z-index:4}.weather,#sparkCv{opacity:0;transition:opacity 1s ease}
+.weather.on,#sparkCv.on{opacity:1}
 #msgWin.scrhide{opacity:0 !important;pointer-events:none}
 #pinkWrap{z-index:5;opacity:0;transition:opacity 1.2s ease}#pinkWrap.on{opacity:1}
 #pinkWrap canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -511,7 +511,10 @@ body.playing #btnPlayHere{display:none}
     <tr><td>演出 ホワイトアウト [秒]</td><td>画面を白にフェード（メッセージは表示されます）。<b>演出 解除</b>で戻ります</td></tr>
     <tr><td>演出 霧ON ／ 霧OFF</td><td>半透明の霧がゆっくり流れます（森・洞窟・ホラー向け）</td></tr>
     <tr><td>演出 キラキラON ／ キラキラOFF</td><td>白や金色の光の粒と十字の輝きが舞います</td></tr>
-    <tr><td>演出 全解除</td><td>雨・焚き火・ムード・集中線・霧・キラキラ・暗転・ホワイトアウト・色調・時間帯を一度に解除（時間帯は「昼」に戻ります）。背景・立ち絵・カメラ・枠は変わりません</td></tr>
+    <tr><td>演出 雪ON / 花びらON / 火の粉ON / 魔力ON</td><td>それぞれ OFF で停止。火の粉は焚き火でも出ます</td></tr>
+    <tr><td>演出 雷 ／ 演出 色調 #ff8899 0.3</td><td>一瞬の青白い光 ／ 指定色を重ねる（濃度0〜1、色調解除で戻す）</td></tr>
+    <tr><td>点滅 ID [回数] ／ 透明度 ID 値 [秒]</td><td>点滅は1〜10回（既定3回、軽減時なし）。透明度は0で透明、1で通常。表情変更後も維持</td></tr>
+    <tr><td>演出 全解除</td><td>天候・粒子・点滅・ぼかし・振動・ムード・集中線・暗転・ホワイトアウト・色調・時間帯を一度に解除（時間帯は「昼」に戻ります）。背景・立ち絵・カメラ・枠は変わりません</td></tr>
     <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
   </table>
   <h3>プレビューで立ち絵を直接調整（編集モード中）</h3>
@@ -524,7 +527,7 @@ body.playing #btnPlayHere{display:none}
   <ul>
     <li><b>次へ</b>：Space / Enter / → / プレビューをクリック　<b>戻る</b>：← / BackSpace / プレビューを右クリック</li>
     <li><b>メッセージ枠の表示切替</b>：H（エディタ入力中は Ctrl+H）または「👁 枠切替」ボタン</li>
-    <li><b>🌙 軽減</b>：フラッシュを弱め、揺れ・振動は行わず、粒子を減らします（待機の時間や進行は変わりません。設定は保存されます）</li>
+    <li><b>🌙 軽減</b>：フラッシュ・雷を弱め、点滅・揺れ・振動は行わず、粒子を減らします（待機の時間や進行は変わりません。設定は保存されます）</li>
     <li><b>今の行から再生</b>：Ctrl+Enter　<b>編集に戻る</b>：Esc またはエディタをクリック　<b>保存</b>：Ctrl+S（.txt）</li>
     <li>エラー（存在しない画像・引数不足など）があっても止まらず、その行をスキップ（立ち絵は仮表示）して続行します。右上の ⚠ バッジ・行番号の ● から該当行へジャンプできます。</li>
   </ul>
@@ -805,12 +808,14 @@ const CMD = {
   'カメラ':'camera','camera':'camera',
   '枠消し':'hidemsg','枠消す':'hidemsg','メッセージ消し':'hidemsg','メッセージ非表示':'hidemsg','窓消し':'hidemsg','ウィンドウ消し':'hidemsg',
   '待機':'wait','wait':'wait','枠非表示':'frameoff','枠表示':'frameon',
-  'ジャンプ':'jump','jump':'jump','震え':'tremble','tremble':'tremble','お辞儀':'bow','bow':'bow'
+  '点滅':'blink','透明度':'alpha','ジャンプ':'jump','jump':'jump','震え':'tremble','tremble':'tremble','お辞儀':'bow','bow':'bow'
 };
 const POS = { '左':15,'ひだり':15,'left':15,'やや左':32,'左寄り':32,'中央':50,'中':50,'真ん中':50,'まんなか':50,'center':50,
   'やや右':68,'右寄り':68,'右':85,'みぎ':85,'right':85 };
 const PRESET = { 'バストアップ':'bust','バスト':'bust','bust':'bust','アップ':'up','顔アップ':'up','クローズアップ':'up','up':'up','全身':'full','等身':'full','full':'full' };
 const FX = {
+  '雪on':'snowOn','雪off':'snowOff','花びらon':'petalOn','花びらoff':'petalOff',
+  '魔力on':'magicOn','魔力off':'magicOff','火の粉on':'emberOn','火の粉off':'emberOff','雷':'thunder',
   '焚き火on':'fireOn','焚き火':'fireOn','fireon':'fireOn','fire':'fireOn','焚き火off':'fireOff','fireoff':'fireOff',
   '雨on':'rainOn','雨':'rainOn','rainon':'rainOn','rain':'rainOn','雨off':'rainOff','rainoff':'rainOff',
   'ムードon':'moodOn','ムード':'moodOn','moodon':'moodOn','mood':'moodOn','ムードoff':'moodOff','moodoff':'moodOff',
@@ -834,7 +839,7 @@ const FX = {
   'ぼかしon':'blurOn','ぼかし':'blurOn','blur':'blurOn','ぼかしoff':'blurOff','blurOff':'blurOff',
   '振動':'vibrate','vibrate':'vibrate'
 };
-const INSTANT_FX = ['dark','undark','shake','white','sepia','mono','toneoff','clearAll','vibrate'];
+const INSTANT_FX = ['thunder','dark','undark','shake','white','sepia','mono','toneoff','clearAll','vibrate'];
 const EMO = { '汗':'sweat','怒り':'anger','驚き':'surprise','疑問':'question','ハート':'heart','音符':'note' };
 const fxNorm = (s) => norm(s).toLowerCase().replace(/\s/g, '')
   .replace(/たき火|焚火|たきび|タキビ/g, '焚き火').replace(/^あめ/, '雨').replace(/むーど/g, 'ムード')
@@ -849,7 +854,7 @@ function parseLine(raw) {
   const head = norm(toks[0]).toLowerCase();
   if (CMD[head]) {
     const p = { type: 'cmd', cmd: CMD[head], args: toks.slice(1) };
-    if (p.cmd === 'move' || p.cmd === 'jump' || p.cmd === 'tremble' || p.cmd === 'bow') { // 秒指定（移動 セレナ 左 1秒）
+    if (p.cmd === 'alpha' || p.cmd === 'move' || p.cmd === 'jump' || p.cmd === 'tremble' || p.cmd === 'bow') { // 秒指定（移動 セレナ 左 1秒）
       const ti = p.args.findIndex(t => /^\d+(\.\d+)?(秒|s|sec)$/i.test(norm(t)));
       if (ti >= 0) { p.secRaw = parseFloat(norm(p.args[ti])); p.sec = Math.max(0, Math.min(10, p.secRaw)); p.args = p.args.filter((_, i) => i !== ti); }
     }
@@ -870,7 +875,8 @@ function parseLine(raw) {
       const bl = /^ぼかし/.test(norm(rest[0] || '')) ? rest.findIndex((t, i) => i > 0 && /^\d+(\.\d+)?(px)?$/i.test(norm(t))) : -1;
       if (bl >= 0) { p.num = parseFloat(norm(rest[bl])); rest = rest.filter((_, i) => i !== bl); }
       const ft = norm(rest.join('')).toLowerCase();
-      if (eh) { p.fx = 'emo'; p.emo = eh; p.id = rest[1]; }
+      if (rest[0] === '色調') { p.fx = 'tint'; p.amount = norm(rest[1] ?? '0.3'); }
+      else if (eh) { p.fx = 'emo'; p.emo = eh; p.id = rest[1]; }
       else if (/^(赤)?フラッシュ$|^(red)?flash$/.test(ft)) { p.fx = 'flash'; p.red = /^(赤|red)/.test(ft); }
       else p.fx = fxKind(rest);
     }
@@ -944,9 +950,22 @@ function applyLine(st, p, i, warns) {
   if (p.type === 'narr') { st.msg = { name: '', text: fmtText(p.text), line: i }; return; }
   if (p.type !== 'cmd') return;
   const a = p.args;
-  if (p.type === 'cmd' && ['move','jump','tremble','bow'].includes(p.cmd) && p.secRaw != null && (p.secRaw < 0 || p.secRaw > 10))
+  if (p.type === 'cmd' && ['move','jump','tremble','bow','alpha'].includes(p.cmd) && p.secRaw != null && (p.secRaw < 0 || p.secRaw > 10))
     W(`時間「${p.secRaw}秒」は 0〜10 秒に丸めました`);
   switch (p.cmd) {
+    case 'alpha':
+    case 'blink': {
+      const id = a[0], blink = p.cmd === 'blink';
+      if (!Object.hasOwn(st.chars, id)) { W('表示中のキャラIDを指定してください'); return; }
+      const raw = norm(a[1] ?? (blink ? '3' : ''));
+      if (a.length > 2 || !(blink ? /^-?\d+回?$/ : /^-?(?:\d+\.?\d*|\.\d+)$/).test(raw)) {
+        W('例: 点滅 セレナ 3回 / 透明度 セレナ 0.5 2秒'); return;
+      }
+      const n = parseFloat(raw), v = blink ? Math.max(1, Math.min(10,n)) : Math.max(0, Math.min(1,n));
+      if (v !== n) W(a[1] + ' を ' + v + ' に丸めました');
+      if (!blink) st.chars[id].alpha = v;
+      return;
+    }
     case 'jump': case 'tremble': case 'bow': // 立ち絵だけの動き（状態は持たず、通過時に一度だけ）
       if (!a.length) { W('ジャンプ・震え・お辞儀には ID が必要です（例: 震え セレナ）'); return; }
       if (!st.chars[a[0]]) W(`キャラ『${a[0]}』は表示されていません（スキップ）`);
@@ -973,6 +992,7 @@ function applyLine(st, p, i, warns) {
         pos: o.pos != null ? o.pos : (prev ? prev.pos : 50),
         scale: o.scale != null ? o.scale : (prev ? prev.scale : 1),
         y: o.y != null ? o.y : (prev ? prev.y : 0),
+        alpha: prev?.alpha ?? 1,
         flip: prev ? prev.flip : false,
         z: prev ? prev.z : ++st.order
       };
@@ -1028,6 +1048,19 @@ function applyLine(st, p, i, warns) {
         case 'dark': st.dark = true; st.fadeSec = fadeOf(p, W); return;
         case 'undark': st.dark = false; st.white = false; st.fadeSec = fadeOf(p, W); return;
         case 'white': st.white = true; st.fadeSec = fadeOf(p, W); return;
+        case 'snowOn': case 'snowOff': st.snow = p.fx === 'snowOn'; return;
+        case 'petalOn': case 'petalOff': st.petal = p.fx === 'petalOn'; return;
+        case 'magicOn': case 'magicOff': st.magic = p.fx === 'magicOn'; return;
+        case 'emberOn': case 'emberOff': st.ember = p.fx === 'emberOn'; return;
+        case 'thunder': return;
+        case 'tint': {
+          if (!p.color || !/^-?(?:\d+\.?\d*|\.\d+)$/.test(p.amount)) { W('例: 演出 色調 #ff8899 0.3'); return; }
+          const k = Math.max(0, Math.min(1, Number(p.amount)));
+          if (k !== Number(p.amount)) W('色調の濃度を0〜1に丸めました');
+          const hex = p.color.length === 4 ? p.color.slice(1).split('').map(x => x+x).join('') : p.color.slice(1);
+          st.tone = '#' + hex + Math.round(k*255).toString(16).padStart(2,'0');
+          return;
+        }
         case 'sepia': st.tone = 'sepia'; return;
         case 'mono': st.tone = 'mono'; return;
         case 'toneoff': st.tone = null; return;
@@ -1054,6 +1087,7 @@ function applyLine(st, p, i, warns) {
           if (!st.chars[p.id]) W(`キャラ『${p.id}』は表示されていません（アイコンをスキップ）`);
           return;
         case 'clearAll':
+          st.snow = st.petal = st.magic = st.ember = false;
           st.pink = false; st.heart = false; st.vlines = false; st.blur = 0;
           st.fire = false; st.rain = false; st.mood = false; st.lines = false; st.dark = false; st.white = false;
           st.fog = false; st.sparkle = false; st.tone = null; st.tod = 'day'; st.todK = 0.5; st.fadeSec = 0.9;
@@ -1065,7 +1099,7 @@ function applyLine(st, p, i, warns) {
           st.todK = k; return;
         }
         case 'shake': return; // 状態は持たない（再生/カーソル到達時に発火）
-        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線/霧/キラキラ/ピンク/ハート/縦線/ぼかし ON・OFF、フラッシュ、振動、汗/怒り/驚き/疑問/ハート/音符、セピア、モノクロ、色調解除、ホワイトアウト、揺れ、暗転、解除、全解除、夕方/夜/朝/曇り/昼）`); return;
+        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線/雪/花びら/火の粉/魔力/霧/キラキラ/ピンク/ハート/縦線/ぼかし ON・OFF、フラッシュ、振動、汗/怒り/驚き/疑問/ハート/音符、雷、セピア、モノクロ、色調、色調解除、ホワイトアウト、揺れ、暗転、解除、全解除、夕方/夜/朝/曇り/昼）`); return;
       }
     }
   }
@@ -1280,7 +1314,17 @@ function render(st, opt = {}) {
   if (instant) shaker.classList.add('noanim');
   safe(() => renderBG(st, instant));
   safe(() => renderChars(st, instant, opt.moveDur));
-  safe(() => { glow.classList.toggle('on', st.fire); embersSet(st.fire); });
+  for (const [id, r] of R.chars) {
+    const alpha = String(st.chars[id]?.alpha ?? 1);
+    if (!opt.transient || r.fw.style.opacity !== alpha) {
+      const sec = opt.alphaDur?.get(id);
+      const from = sec && !instant ? getComputedStyle(r.fw).opacity : null;
+      r.fade?.cancel();
+      r.fw.style.opacity = alpha;
+      if (sec && !instant) r.fade = r.fw.animate([{opacity:from},{opacity:alpha}], {duration:sec*1000});
+    }
+  }
+  safe(() => { glow.classList.toggle('on', st.fire); embersSet(st.fire || st.ember); });
   safe(() => rainSet(st.rain));
   safe(() => moodEl.classList.toggle('on', st.mood));
   safe(() => linesSet(st.lines));
@@ -1288,6 +1332,7 @@ function render(st, opt = {}) {
   safe(() => fadeSet(instant, st.fadeSec));
   safe(() => whiteEl.classList.toggle('on', st.white));
   safe(() => fogEl.classList.toggle('on', st.fog));
+  for (const [key, fx] of Object.entries(weather)) safe(() => fx.set(st[key]));
   safe(() => sparkFx.set(st.sparkle));
   safe(() => setTone(st.tone, instant));
   safe(() => msgWin.classList.toggle('scrhide', !st.frame));
@@ -1578,6 +1623,7 @@ function fadeSet(instant, sec) { // 次の切替から効く。再生位置の�
 }
 function setTone(kind, instant) { // セピア／モノクロ（排他）。時間帯とは別レイヤーで重なる
   toneEl.style.transitionDuration = instant ? '0s' : '.6s';
+  toneEl.style.backgroundColor = kind?.startsWith('#') ? kind : '';
   toneEl.classList.toggle('on', !!kind);
   toneEl.classList.toggle('sepia', kind === 'sepia');
   toneEl.classList.toggle('mono', kind === 'mono');
@@ -1624,6 +1670,38 @@ function fxTick(f, t) {
   } catch (e) { console.error(e); }
   requestAnimationFrame((t2) => fxTick(f, t2));
 }
+// 雪・花びら・魔力は共通の粒子上限と軽減設定を使う。
+const weather = {};
+for (const kind of ['snow','petal','magic']) {
+  const cv = sparkCv.cloneNode(false);
+  cv.id = kind + 'Cv';
+  cv.classList.add('weather');
+  sparkCv.after(cv);
+  const magic = kind === 'magic', petal = kind === 'petal';
+  weather[kind] = makeFx(cv, {
+    rate: petal ? 7 : 24, cap: petal ? 60 : 180,
+    spawn() {
+      const speed = 65 + Math.random()*90, life = 780/speed;
+      return { x: Math.random()*BASE_W, y: magic ? 740 : -20, speed, life, max: life,
+        angle: Math.random()*6.28, r: (petal ? 5 : 1) + Math.random()*3 };
+    },
+    step(p, dt) {
+      p.angle += dt * (petal ? 3 : 1.8);
+      p.x = (BASE_W + p.x + dt*(24*Math.cos(p.angle) + (petal ? 48 : 0))) % BASE_W;
+      p.y += dt*p.speed*(magic ? -1 : 1);
+    },
+    draw(g, p) {
+      g.save();
+      g.translate(p.x,p.y); g.rotate(p.angle);
+      g.globalAlpha = Math.min(.85,p.life,p.max-p.life);
+      g.fillStyle = petal ? '#ffaec8' : magic ? '#ad94ff' : '#ffffff';
+      if (magic) { g.shadowColor = '#6950ff'; g.shadowBlur = 14; }
+      g.beginPath();
+      g.ellipse(0,0,p.r,petal ? p.r*(.4+.25*Math.sin(p.angle)) : p.r,0,0,Math.PI*2);
+      g.fill(); g.restore();
+    }
+  });
+}
 const sparkFx = makeFx(sparkCv, {
   rate: 14, cap: 60,
   spawn: () => { const life = 0.9 + Math.random() * 1.6; return {
@@ -1644,6 +1722,10 @@ const sparkFx = makeFx(sparkCv, {
 });
 function setReduce(on) { // 🌙 軽減：フラッシュ・揺れを弱め、粒子を減らす。待機や進行は変えない
   pref.reduce = !!on; savePref();
+  if (pref.reduce) {
+    flashAnim?.cancel();
+    for (const r of R.chars.values()) r.blink?.cancel();
+  }
   document.body.classList.toggle('reduce', pref.reduce);
   $('#btnReduce').classList.toggle('on', pref.reduce);
 }
@@ -1740,6 +1822,8 @@ function actNow(p) { // ジャンプ・震え・お辞儀（立ち絵だけを�
   r.el._act = r.el.animate(frames, { duration: dur, easing });
 }
 function clearTransients() { // 感情アイコンと振動を止めて消す
+  flashAnim?.cancel();
+  for (const r of R.chars.values()) { r.blink?.cancel(); r.el._act?.cancel(); }
   emoLayer.innerHTML = '';
   if (vibAnim) { vibAnim.cancel(); vibAnim = null; }
 }
@@ -1937,21 +2021,33 @@ function revealPlayLine() {
 function advanceTo(target, fromPos, typed) {
   const st = simulate(parsed, target);
   let doShake = false, camAnim = false, flashP = null, vibP = null, doClear = false;
+  const alphaDur = new Map(), blinks = new Map();
   const moveDur = {}, acts = {}, emos = [];
   for (let i = Math.max(0, fromPos + 1); i <= target; i++) {
     const p = parsed[i];
     if (isShake(p)) doShake = true;
+    if (p?.cmd === 'alpha') alphaDur.set(p.args[0], p.sec);
+    if (p?.cmd === 'blink' && p.args.length <= 2 && /^-?\d+回?$/.test(norm(p.args[1] ?? '3')))
+      blinks.set(p.args[0], Math.max(1, Math.min(10, parseFloat(norm(p.args[1] ?? '3')))));
+    if (p?.fx === 'thunder') flashP = { color:'#cfdeff', secRaw:0.38 };
     if (isFlash(p)) flashP = p;
     if (isCam(p)) camAnim = true;
     if (isVibrate(p)) vibP = p;
     if (isEmo(p)) emos.push(p);
-    if (isClearAll(p)) { doClear = true; vibP = null; emos.length = 0; }
+    if (isClearAll(p)) { doClear = true; doShake = false; flashP = null; blinks.clear(); for (const id of Object.keys(acts)) delete acts[id]; vibP = null; emos.length = 0; }
     if (p && p.type === 'cmd' && p.cmd === 'move' && p.sec > 0 && p.args.length) moveDur[p.args[0]] = p.sec;
     if (isAct(p) && p.args.length) acts[p.args[0]] = p;
     const w = warnByLine.get(i); if (w) toast(`${i + 1}行目: ${w[0]}`);
   }
-  render(st, { type: typed, camAnim, moveDur, transient: true });
+  render(st, { type: typed, camAnim, moveDur, alphaDur, transient: true });
   if (doClear) clearTransients();
+  for (const [id, iterations] of blinks) {
+    const r = R.chars.get(id);
+    if (!r || pref.reduce) continue;
+    r.blink?.cancel();
+    r.blink = r.el.animate([{filter:'opacity(1)'},{filter:'opacity(.18)'},{filter:'opacity(1)'}],
+      {duration:420, iterations, easing:'ease-in-out'});
+  }
   if (doShake) shake();
   if (flashP) flashNow(flashP);
   if (vibP) vibrateNow(vibP);
