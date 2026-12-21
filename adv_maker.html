@@ -85,7 +85,7 @@ body.playing #curBar{opacity:.35}
 #stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:#000;outline:none;cursor:pointer;user-select:none;touch-action:none}
 #shaker{position:absolute;inset:0}
 .layer{position:absolute;inset:0;pointer-events:none}
-#camera{z-index:0;transform-origin:0 0}#bgLayer{z-index:0}#todBg{z-index:1}#charLayer{z-index:2}#glow{z-index:3}#embers{z-index:4}#rainWrap{z-index:5}#mood{z-index:6}#speedLines{z-index:7}#dark{z-index:8}#msgWin{z-index:9}
+#camera{z-index:0;transform-origin:0 0}#bgLayer{z-index:0}#todBg{z-index:1}#charLayer{z-index:2}#fog{z-index:3}#glow{z-index:3}#embers{z-index:4}#sparkCv{z-index:4}#rainWrap{z-index:5}#mood{z-index:6}#speedLines{z-index:7}#dark{z-index:8}#white{z-index:8}#tone{z-index:8}#flash{z-index:8}#msgWin{z-index:9}
 /* 時間帯（夕方・夜・朝・曇り）：背景の上の色の層。色調そのものは SVG フィルタで背景とキャラに別々の強さでかける */
 #todBg>div{position:absolute;inset:0;opacity:0;transition:opacity 1s ease}
 #todBg .ev1{background:linear-gradient(to bottom,rgba(255,150,70,.42),rgba(255,120,80,.18) 45%,rgba(120,50,110,.10));mix-blend-mode:soft-light}
@@ -146,6 +146,24 @@ body:not(.playing) #charLayer .chara.dragging img{cursor:grabbing}
 #speedLines.on{opacity:1}
 #dark{background:#000;opacity:0;transition:opacity .9s ease}
 #dark.on{opacity:1}
+#white{background:#fff;opacity:0;transition:opacity .9s ease}
+#white.on{opacity:1}
+#tone{opacity:0;transition:opacity .6s ease;pointer-events:none}
+#tone.on{opacity:1}
+#tone.sepia{backdrop-filter:sepia(.9) contrast(1.03)}
+#tone.mono{backdrop-filter:grayscale(1)}
+#flash{background:#fff;opacity:0}
+#fog{opacity:0;transition:opacity 1.6s ease;overflow:hidden}
+#fog.on{opacity:1}
+#fog i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(225,232,240,.42),rgba(225,232,240,0));filter:blur(4px);pointer-events:none}
+#fog i.a{width:1200px;height:440px;left:-260px;top:380px;animation:fogA 40s ease-in-out infinite alternate}
+#fog i.b{width:1100px;height:400px;left:260px;top:120px;animation:fogB 52s ease-in-out infinite alternate}
+@keyframes fogA{from{transform:translateX(-140px)}to{transform:translateX(170px)}}
+@keyframes fogB{from{transform:translateX(150px)}to{transform:translateX(-170px)}}
+body.reduce #fog i{animation:none}
+#sparkCv{opacity:0;transition:opacity 1s ease}
+#sparkCv.on{opacity:1}
+#msgWin.scrhide{opacity:0 !important;pointer-events:none}
 #shaker.shake{animation:shake .55s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{0%,100%{transform:translate(0,0)}10%{transform:translate(-16px,7px)}20%{transform:translate(14px,-9px)}30%{transform:translate(-12px,5px)}
   40%{transform:translate(10px,8px)}50%{transform:translate(-8px,-6px)}60%{transform:translate(6px,4px)}70%{transform:translate(-4px,-3px)}80%{transform:translate(3px,2px)}90%{transform:translate(-1px,1px)}}
@@ -317,9 +335,9 @@ body.playing #btnPlayHere{display:none}
         <span class="grp"><span class="lbl">基本</span>
           <button data-ins="bg">背景</button><button data-ins="char">キャラ</button><button data-ins="move">移動</button><button data-ins="flip">反転</button><button data-ins="erase">消す</button></span>
         <span class="grp"><span class="lbl">文章</span>
-          <button data-ins="say">セリフ</button><button data-ins="hidemsg" title="メッセージ枠を消す（次のセリフで自動再表示）">枠消し</button></span>
+          <button data-ins="say">セリフ</button><button data-ins="hidemsg" title="メッセージ枠を消す（次のセリフで自動再表示）">枠消し</button><button data-ins="wait" title="指定秒数のあいだ次へ進まず待つ（待機 1秒）">待機</button></span>
         <span class="grp"><span class="lbl">演出</span>
-          <button class="fx" data-ins="fire" title="焚き火ON/OFF（カーソル位置の状態で自動切替）">焚き火</button><button class="fx" data-ins="rain" title="雨ON/OFF">雨</button><button class="fx" data-ins="mood" title="ムードON/OFF">ムード</button><button class="fx" data-ins="lines" title="集中線ON/OFF">集中線</button><button class="fx" data-ins="shake">揺れ</button><button class="fx" data-ins="dark" title="暗転/解除">暗転</button><button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">時間帯</button></span>
+          <button class="fx" data-ins="fire" title="焚き火ON/OFF（カーソル位置の状態で自動切替）">焚き火</button><button class="fx" data-ins="rain" title="雨ON/OFF">雨</button><button class="fx" data-ins="mood" title="ムードON/OFF">ムード</button><button class="fx" data-ins="lines" title="集中線ON/OFF">集中線</button><button class="fx" data-ins="flash" title="画面を一瞬光らせる（演出 フラッシュ 0.5秒）">フラッシュ</button><button class="fx" data-ins="shake">揺れ</button><button class="fx" data-ins="dark" title="暗転/解除">暗転</button><button class="fx" data-ins="tod" title="時間帯を挿入（昼→夕方→夜→朝→昼 の順に切り替え）">時間帯</button></span>
         <span class="grp"><span class="lbl">カメラ</span>
           <button class="fx" data-ins="zoom" title="キャラの顔などにクローズアップ（画面ごと拡大）">寄り</button><button class="fx" data-ins="pan" title="キャラを足元から顔へゆっくりスクロール">パン</button><button class="fx" data-ins="camreset" title="カメラを元の画角に戻す">戻す</button></span>
       </div>
@@ -359,12 +377,15 @@ body.playing #btnPlayHere{display:none}
               <div id="todBg" class="layer"><div class="ev1"></div><div class="ev2"></div><div class="ni1"></div><div class="ni2"></div><div class="mo1"></div><div class="cl1"></div></div>
               <div id="charLayer" class="layer"></div>
               </div>
+              <div id="fog" class="layer"><i class="a"></i><i class="b"></i></div>
               <div id="glow" class="layer"><div class="tint"></div><div class="g1"></div><div class="g2"></div></div>
               <canvas id="embers" class="layer" width="1280" height="720"></canvas>
+              <canvas id="sparkCv" class="layer" width="1280" height="720"></canvas>
               <div id="rainWrap" class="layer"><div class="tint"></div><canvas id="rainCv" width="1280" height="720"></canvas></div>
               <div id="mood" class="layer"><div class="soft"></div><div class="tone"></div><div class="vig"></div></div>
               <canvas id="speedLines" class="layer" width="1280" height="720"></canvas>
               <div id="dark" class="layer"></div>
+              <div id="white" class="layer"></div><div id="tone" class="layer"></div><div id="flash" class="layer"></div>
               <div id="msgWin"><div id="msgTail"></div><div id="nameBox"></div><div id="msgText"></div><div id="nextIcon">▼</div></div>
             </div>
           </div>
@@ -378,6 +399,7 @@ body.playing #btnPlayHere{display:none}
         <button id="btnNext" class="primary" title="次へ（Space / Enter / クリック）">次へ ▶</button>
         <span class="csep"></span>
         <button id="btnFocus" class="on" title="話していないキャラを暗くし、話者を強調（暗転・拡大・ピクッ・しっぽ）">💡 話者強調</button>
+        <button id="btnReduce" title="演出を軽減：フラッシュ・揺れを弱め、粒子を減らす（待機や進行は変わりません）">🌙 軽減</button>
         <button id="btnHideMsg" title="メッセージ枠の表示/非表示（H、エディタ入力中は Ctrl+H）">👁 枠</button>
         <select id="speedSel" title="文字送りの速さ">
           <option value="55">文字送り：遅い</option>
@@ -449,6 +471,8 @@ body.playing #btnPlayHere{display:none}
     <tr><td>💡 話者強調</td><td>話者名と同じ<b>キャラID</b>の立ち絵を自動で明るく・少し大きく・最前面にし、他のキャラを暗くします。喋り始めに軽く跳ね、枠のしっぽが話者を指します。場にいない話者やナレーションでは全員を少し落ち着いた明るさに。ボタンでON/OFF（設定は保存）</td></tr>
     <tr><td>それ以外の文</td><td>ナレーション／モノローグ（名前なし）</td></tr>
     <tr><td>枠消し ／ メッセージ消し</td><td>メッセージ枠を非表示（次のセリフ・ナレーション行で自動再表示）。再生中も1ステップとして止まります</td></tr>
+    <tr><td>待機 1秒</td><td>指定秒数のあいだ次の行へ進まずに待ちます（0〜30秒、単位省略時は秒）。演出は待ちの間も動き続けます。クリックや Space で待ちを飛ばして次へ進みます</td></tr>
+    <tr><td>枠非表示 ／ 枠表示</td><td>止まらずにメッセージ枠を隠す／出す（セリフのない自動演出に）。枠の状態はセリフが変わっても保たれます</td></tr>
     <tr><td>// コメント</td><td><code>//</code> や <code>#</code> で始まる行と空行は無視</td></tr>
     <tr class="grp"><td colspan="2">カメラ</td></tr>
     <tr><td>寄り ID 部位 [倍率] [秒]</td><td><b>画面ごと</b>キャラの一部にクローズアップ。部位は <b>顔 / 目元 / 口元 / 胸元 / 腰 / 手元 / 足元 / 全身</b> または <code>20%</code>（立ち絵の上からの位置）。例：<code>寄り 少女 目元 3.5倍 1.2秒</code>（倍率・秒は省略可）</td></tr>
@@ -460,7 +484,13 @@ body.playing #btnPlayHere{display:none}
     <tr><td>演出 ムードON ／ ムードOFF</td><td>四隅を暗くするビネット＋ほのかなピンク〜暖色の艶フィルター</td></tr>
     <tr><td>演出 集中線ON ／ 集中線OFF</td><td>画面外周にうっすら動く白い集中線（驚き・迫るコマ用）</td></tr>
     <tr><td>演出 揺れ</td><td>画面を一瞬シェイク</td></tr>
-    <tr><td>演出 暗転 ／ 演出 解除</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）</td></tr>
+    <tr><td>演出 暗転 [秒] ／ 演出 解除 [秒]</td><td>黒くフェード／元に戻す（暗転中もメッセージは表示されます）。秒は 0〜10（既定 0.9 秒）。フェード中も次の行は進みます。<b>解除</b>はホワイトアウトも戻します</td></tr>
+    <tr><td>演出 フラッシュ [秒] ／ 演出 赤フラッシュ ／ 演出 フラッシュ #色 [秒]</td><td>画面が一瞬光って消えます（既定 0.5 秒、0.1〜3 秒。色は <code>#00ffff</code> のように指定）。止まらずに進みます</td></tr>
+    <tr><td>演出 セピア ／ 演出 モノクロ ／ 演出 色調解除</td><td>回想などの色調。セピアとモノクロは入れ替わります。時間帯（夕方など）とは重ねられ、色調解除では時間帯は残ります</td></tr>
+    <tr><td>演出 ホワイトアウト [秒]</td><td>画面を白にフェード（メッセージは表示されます）。<b>演出 解除</b>で戻ります</td></tr>
+    <tr><td>演出 霧ON ／ 霧OFF</td><td>半透明の霧がゆっくり流れます（森・洞窟・ホラー向け）</td></tr>
+    <tr><td>演出 キラキラON ／ キラキラOFF</td><td>白や金色の光の粒と十字の輝きが舞います</td></tr>
+    <tr><td>演出 全解除</td><td>雨・焚き火・ムード・集中線・霧・キラキラ・暗転・ホワイトアウト・色調・時間帯を一度に解除（時間帯は「昼」に戻ります）。背景・立ち絵・カメラ・枠は変わりません</td></tr>
     <tr><td>演出 夕方 ／ 夜 ／ 朝 ／ 曇り ／ 昼</td><td>背景の時間帯を変える色調補正（<code>演出 昼</code> で元に戻す）。キャラにも<b>背景の半分の強さ</b>で同じ色味がかかり、浮かずに顔も見やすく保ちます。<code>演出 夜 キャラ0.3</code> のように 0〜1 でキャラへのかかり具合を指定可（<code>キャラ0</code> でキャラは元の色）</td></tr>
   </table>
   <h3>プレビューで立ち絵を直接調整（編集モード中）</h3>
@@ -473,6 +503,7 @@ body.playing #btnPlayHere{display:none}
   <ul>
     <li><b>次へ</b>：Space / Enter / → / プレビューをクリック　<b>戻る</b>：← / BackSpace / プレビューを右クリック</li>
     <li><b>メッセージ枠の表示切替</b>：H（エディタ入力中は Ctrl+H）または「👁 枠切替」ボタン</li>
+    <li><b>🌙 軽減</b>：フラッシュ・揺れを弱め、粒子を減らします（待機の時間や進行は変わりません。設定は保存されます）</li>
     <li><b>今の行から再生</b>：Ctrl+Enter　<b>編集に戻る</b>：Esc またはエディタをクリック　<b>保存</b>：Ctrl+S（.txt）</li>
     <li>エラー（存在しない画像・引数不足など）があっても止まらず、その行をスキップ（立ち絵は仮表示）して続行します。右上の ⚠ バッジ・行番号の ● から該当行へジャンプできます。</li>
   </ul>
@@ -518,7 +549,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 const safe = (fn) => { try { return fn(); } catch (e) { console.error(e); toast('内部エラー（処理は続行）: ' + e.message, 'err'); } };
 const round = (v, d = 0) => { const k = Math.pow(10, d); return Math.round(v * k) / k; };
 
-let pref = { speed: 30, charScale: 'auto', clickMode: 'auto', leftW: null, drawer: true };
+let pref = { speed: 30, charScale: 'auto', clickMode: 'auto', leftW: null, drawer: true, reduce: false };
 try { Object.assign(pref, JSON.parse(localStorage.getItem(LS_PREF) || '{}')); } catch (e) {}
 const savePref = () => { try { localStorage.setItem(LS_PREF, JSON.stringify(pref)); } catch (e) {} };
 
@@ -751,7 +782,8 @@ const CMD = {
   '寄り':'zoom','寄る':'zoom','ズーム':'zoom','zoom':'zoom','クローズアップ':'zoom',
   'パン':'pan','pan':'pan','スクロール':'pan','チルト':'pan','ティルト':'pan',
   'カメラ':'camera','camera':'camera',
-  '枠消し':'hidemsg','枠消す':'hidemsg','メッセージ消し':'hidemsg','メッセージ非表示':'hidemsg','窓消し':'hidemsg','ウィンドウ消し':'hidemsg'
+  '枠消し':'hidemsg','枠消す':'hidemsg','メッセージ消し':'hidemsg','メッセージ非表示':'hidemsg','窓消し':'hidemsg','ウィンドウ消し':'hidemsg',
+  '待機':'wait','wait':'wait','枠非表示':'frameoff','枠表示':'frameon'
 };
 const POS = { '左':15,'ひだり':15,'left':15,'やや左':32,'左寄り':32,'中央':50,'中':50,'真ん中':50,'まんなか':50,'center':50,
   'やや右':68,'右寄り':68,'右':85,'みぎ':85,'right':85 };
@@ -768,8 +800,14 @@ const FX = {
   '夜':'todNight','夜景':'todNight','深夜':'todNight','night':'todNight',
   '朝':'todMorning','早朝':'todMorning','朝焼け':'todMorning','morning':'todMorning',
   '曇り':'todCloudy','曇天':'todCloudy','くもり':'todCloudy','cloudy':'todCloudy',
-  '昼':'todDay','日中':'todDay','真昼':'todDay','時間解除':'todDay','day':'todDay'
+  '昼':'todDay','日中':'todDay','真昼':'todDay','時間解除':'todDay','day':'todDay',
+  'セピア':'sepia','sepia':'sepia','モノクロ':'mono','白黒':'mono','mono':'mono','monochrome':'mono','色調解除':'toneoff','toneoff':'toneoff',
+  'ホワイトアウト':'white','whiteout':'white',
+  '霧on':'fogOn','霧':'fogOn','fogon':'fogOn','fog':'fogOn','霧off':'fogOff','fogoff':'fogOff',
+  'キラキラon':'sparkOn','キラキラ':'sparkOn','sparkon':'sparkOn','sparkleon':'sparkOn','キラキラoff':'sparkOff','sparkoff':'sparkOff','sparkleoff':'sparkOff',
+  '全解除':'clearAll','clearall':'clearAll'
 };
+const INSTANT_FX = ['dark','undark','shake','white','sepia','mono','toneoff','clearAll'];
 const fxNorm = (s) => norm(s).toLowerCase().replace(/\s/g, '')
   .replace(/たき火|焚火|たきび|タキビ/g, '焚き火').replace(/^あめ/, '雨').replace(/むーど/g, 'ムード')
   .replace(/オン/g, 'on').replace(/オフ/g, 'off');
@@ -787,13 +825,25 @@ function parseLine(raw) {
       let rest = p.args;
       const ki = rest.findIndex(t => /^(キャラ|char|chara)\s*[=:]?\s*\d*(\.\d+)?$/i.test(norm(t)) && /\d/.test(norm(t)));
       if (ki >= 0) { p.todK = parseFloat(norm(rest[ki]).replace(/^[^\d.]+/, '')); rest = rest.filter((_, i) => i !== ki); }
-      p.fx = fxKind(rest);
+      // 秒（暗転 2秒 / フラッシュ 0.5秒）と色（#00ffff）を先に取り出す
+      const si = rest.findIndex(t => /^\d+(\.\d+)?(秒|s|sec)$/i.test(norm(t)));
+      if (si >= 0) { p.secRaw = parseFloat(norm(rest[si])); rest = rest.filter((_, i) => i !== si); }
+      const ci = rest.findIndex(t => /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(norm(t)));
+      if (ci >= 0) { p.color = norm(rest[ci]).toLowerCase(); rest = rest.filter((_, i) => i !== ci); }
+      const ft = norm(rest.join('')).toLowerCase();
+      if (/^(赤)?フラッシュ$|^(red)?flash$/.test(ft)) { p.fx = 'flash'; p.red = /^(赤|red)/.test(ft); }
+      else p.fx = fxKind(rest);
+    }
+    if (p.cmd === 'wait') { // 待機 1秒 / 待機 0.5s（単位省略時は秒）
+      const m0 = p.args[0] ? norm(p.args[0]).match(/^(\d+(?:\.\d+)?)(秒|s|sec)?$/i) : null;
+      p.secRaw = m0 ? parseFloat(m0[1]) : null;
+      p.sec = m0 ? Math.max(0, Math.min(30, p.secRaw)) : null;
     }
     return p;
   }
   if (toks.length <= 2) { // 「暗転」「雨ON」「焚き火 OFF」だけの行も演出として扱う
     const nk = fxNorm(t), fk = FX[nk];
-    if (fk && (/(on|off)$/.test(nk) || fk === 'dark' || fk === 'undark' || fk === 'shake')) return { type: 'cmd', cmd: 'fx', args: [t], fx: fk };
+    if (fk && (/(on|off)$/.test(nk) || INSTANT_FX.includes(fk))) return { type: 'cmd', cmd: 'fx', args: [t], fx: fk };
   }
   let m = t.match(/^([^「」『』:：\s\u3000]{1,24})[\s\u3000]*([「『])([\s\S]*?)([」』])?[\s\u3000]*$/);
   if (m) {
@@ -807,7 +857,8 @@ function parseLine(raw) {
 const fmtText = (s) => String(s).replace(/\\n/g, '\n');
 
 /* ======================= シミュレータ（状態計算） ======================= */
-const newState = () => ({ bg: null, chars: {}, order: 0, fire: false, rain: false, mood: false, lines: false, dark: false, msg: null, tod: 'day', todK: 0.5 });
+const newState = () => ({ bg: null, chars: {}, order: 0, fire: false, rain: false, mood: false, lines: false, dark: false, msg: null, tod: 'day', todK: 0.5,
+  white: false, fog: false, sparkle: false, tone: null, frame: true, fadeSec: 0.9 });
 function parseOpts(tokens, W) {
   const o = { pos: null, scale: null, y: null, preset: null };
   for (const tk of tokens) {
@@ -910,6 +961,12 @@ function applyLine(st, p, i, warns) {
       }
       return;
     }
+    case 'wait':
+      if (p.sec == null) W('「待機」の秒数が読めません（例: 待機 1秒）');
+      else if (p.secRaw > 30) W(`待機 ${p.secRaw}秒 は 30秒 に丸めました`);
+      return;
+    case 'frameoff': st.frame = false; return;
+    case 'frameon': st.frame = true; return;
     case 'hidemsg': st.msg = null; return;
     case 'zoom': case 'pan': case 'camera': applyCamera(st, p, i, W); return;
     case 'fx': {
@@ -922,8 +979,23 @@ function applyLine(st, p, i, warns) {
         case 'moodOff': st.mood = false; return;
         case 'linesOn': st.lines = true; return;
         case 'linesOff': st.lines = false; return;
-        case 'dark': st.dark = true; return;
-        case 'undark': st.dark = false; return;
+        case 'dark': st.dark = true; st.fadeSec = fadeOf(p, W); return;
+        case 'undark': st.dark = false; st.white = false; st.fadeSec = fadeOf(p, W); return;
+        case 'white': st.white = true; st.fadeSec = fadeOf(p, W); return;
+        case 'sepia': st.tone = 'sepia'; return;
+        case 'mono': st.tone = 'mono'; return;
+        case 'toneoff': st.tone = null; return;
+        case 'fogOn': st.fog = true; return;
+        case 'fogOff': st.fog = false; return;
+        case 'sparkOn': st.sparkle = true; return;
+        case 'sparkOff': st.sparkle = false; return;
+        case 'flash': // 瞬間演出：状態は持たず、再生で通過したときだけ光る
+          if (p.secRaw != null && (p.secRaw < 0.1 || p.secRaw > 3)) W(`フラッシュ時間「${p.secRaw}秒」は 0.1〜3 秒に丸めました`);
+          return;
+        case 'clearAll':
+          st.fire = false; st.rain = false; st.mood = false; st.lines = false; st.dark = false; st.white = false;
+          st.fog = false; st.sparkle = false; st.tone = null; st.tod = 'day'; st.todK = 0.5; st.fadeSec = 0.9;
+          return;
         case 'todEvening': case 'todNight': case 'todMorning': case 'todCloudy': case 'todDay': {
           st.tod = { todEvening: 'evening', todNight: 'night', todMorning: 'morning', todCloudy: 'cloudy', todDay: 'day' }[p.fx];
           let k = p.todK != null && isFinite(p.todK) ? p.todK : 0.5;
@@ -931,7 +1003,7 @@ function applyLine(st, p, i, warns) {
           st.todK = k; return;
         }
         case 'shake': return; // 状態は持たない（再生/カーソル到達時に発火）
-        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線 ON・OFF、揺れ、暗転、解除、夕方/夜/朝/曇り/昼）`); return;
+        default: W(`未対応の演出「${a.join(' ') || '（なし）'}」です（焚き火/雨/ムード/集中線/霧/キラキラ ON・OFF、フラッシュ、セピア、モノクロ、色調解除、ホワイトアウト、揺れ、暗転、解除、全解除、夕方/夜/朝/曇り/昼）`); return;
       }
     }
   }
@@ -1010,9 +1082,11 @@ function simulate(parsedArr, upTo, warns) {
   return st;
 }
 const isMsg = (p) => p && (p.type === 'say' || p.type === 'narr');
-const isStep = (p) => isMsg(p) || (p && p.type === 'cmd' && p.cmd === 'hidemsg'); // 再生で止まる行
+const isWait = (p) => p && p.type === 'cmd' && p.cmd === 'wait' && p.sec > 0;
+const isStep = (p) => isMsg(p) || (p && p.type === 'cmd' && p.cmd === 'hidemsg') || isWait(p); // 再生で止まる行
 const isCam = (p) => p && p.type === 'cmd' && (p.cmd === 'zoom' || p.cmd === 'pan' || p.cmd === 'camera');
 const isShake = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'shake';
+const isFlash = (p) => p && p.type === 'cmd' && p.cmd === 'fx' && p.fx === 'flash';
 
 /* ======================= レンダラ ======================= */
 const R = { bgUrl: null, chars: new Map() };
@@ -1139,6 +1213,12 @@ function render(st, opt = {}) {
   safe(() => moodEl.classList.toggle('on', st.mood));
   safe(() => linesSet(st.lines));
   safe(() => darkEl.classList.toggle('on', st.dark));
+  safe(() => fadeSet(instant, st.fadeSec));
+  safe(() => whiteEl.classList.toggle('on', st.white));
+  safe(() => fogEl.classList.toggle('on', st.fog));
+  safe(() => sparkFx.set(st.sparkle));
+  safe(() => setTone(st.tone, instant));
+  safe(() => msgWin.classList.toggle('scrhide', !st.frame));
   safe(() => setTimeOfDay(st.tod, st.todK, instant));
   safe(() => renderMsg(st, opt));
   safe(() => renderCamera(st, opt));
@@ -1278,7 +1358,7 @@ function renderCamera(st, opt = {}) {
   CAM.s = c.s; CAM.tx = c.tx; CAM.ty = c.ty;
 }
 
-function shake() { shaker.classList.remove('shake'); void shaker.offsetWidth; shaker.classList.add('shake'); }
+function shake() { if (pref.reduce) return; shaker.classList.remove('shake'); void shaker.offsetWidth; shaker.classList.add('shake'); }
 shaker.addEventListener('animationend', (e) => { if (e.target === shaker) shaker.classList.remove('shake'); });
 
 /* メッセージ枠の一時非表示（H） */
@@ -1400,6 +1480,89 @@ function linesTick(t) {
     if (t - sl.last > 75) { sl.last = t; drawSpeedLines(); }
   } catch (e) { console.error(e); }
   requestAnimationFrame(linesTick);
+}
+
+/* ======================= 第1弾の演出（白・色調・霧・キラキラ・フラッシュ・軽減） ======================= */
+const whiteEl = $('#white'), toneEl = $('#tone'), flashEl = $('#flash'), fogEl = $('#fog'), sparkCv = $('#sparkCv');
+function fadeOf(p, W) { // 暗転・解除・ホワイトアウトのフェード秒（既定 0.9 秒、0〜10 秒）
+  if (p.secRaw == null) return 0.9;
+  if (p.secRaw < 0 || p.secRaw > 10) W(`フェード時間「${p.secRaw}秒」は 0〜10 秒に丸めました`);
+  return Math.max(0, Math.min(10, p.secRaw));
+}
+function fadeSet(instant, sec) { // 次の切替から効く。再生位置の再構築（instant）では即時
+  const d = instant ? '0s' : ((sec == null ? 0.9 : sec) + 's');
+  darkEl.style.transitionDuration = d; whiteEl.style.transitionDuration = d;
+}
+function setTone(kind, instant) { // セピア／モノクロ（排他）。時間帯とは別レイヤーで重なる
+  toneEl.style.transitionDuration = instant ? '0s' : '.6s';
+  toneEl.classList.toggle('on', !!kind);
+  toneEl.classList.toggle('sepia', kind === 'sepia');
+  toneEl.classList.toggle('mono', kind === 'mono');
+}
+let flashAnim = null;
+function flashNow(p) { // 一瞬光って消える。連続しても前の光は止めて上書き
+  let sec = p.secRaw != null ? p.secRaw : 0.5;
+  sec = Math.max(0.1, Math.min(3, sec));
+  const color = p.color || (p.red ? '#ff2a2a' : '#ffffff');
+  const peak = pref.reduce ? 0.25 : 0.85;
+  if (flashAnim) flashAnim.cancel();
+  flashEl.style.background = color;
+  flashAnim = flashEl.animate([{ opacity: peak }, { opacity: 0 }], { duration: sec * 1000, easing: 'ease-out' });
+  flashAnim.onfinish = () => { flashAnim = null; };
+}
+/* 粒子エフェクトの共通エンジン（上限付き・停止後は残りが消えてから止まる） */
+function makeFx(cv, o) {
+  const f = { ctx: cv.getContext('2d'), cv, parts: [], on: false, running: false, last: 0, acc: 0, o };
+  f.set = (on) => {
+    f.on = !!on; cv.classList.toggle('on', f.on);
+    if (f.on && !f.running) { f.running = true; f.last = performance.now(); requestAnimationFrame((t) => fxTick(f, t)); }
+  };
+  return f;
+}
+function fxTick(f, t) {
+  try {
+    const dt = Math.min(50, t - f.last) / 1000; f.last = t;
+    const g = f.ctx, red = !!pref.reduce, cap = red ? Math.ceil(f.o.cap / 3) : f.o.cap;
+    if (f.on) {
+      f.acc += dt * f.o.rate * (red ? 0.35 : 1);
+      while (f.acc >= 1 && f.parts.length < cap) { f.acc--; f.parts.push(f.o.spawn()); }
+      if (f.parts.length >= cap) f.acc = 0;
+    }
+    g.clearRect(0, 0, BASE_W, BASE_H);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = f.parts.length - 1; i >= 0; i--) {
+      const p = f.parts[i];
+      p.life -= dt;
+      if (p.life <= 0) { f.parts.splice(i, 1); continue; }
+      f.o.step(p, dt); f.o.draw(g, p);
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (!f.on && !f.parts.length) { f.running = false; g.clearRect(0, 0, BASE_W, BASE_H); return; }
+  } catch (e) { console.error(e); }
+  requestAnimationFrame((t2) => fxTick(f, t2));
+}
+const sparkFx = makeFx(sparkCv, {
+  rate: 14, cap: 60,
+  spawn: () => { const life = 0.9 + Math.random() * 1.6; return {
+    x: Math.random() * BASE_W, y: Math.random() * BASE_H * 0.9, vx: (Math.random() - .5) * 10, vy: -(4 + Math.random() * 14),
+    life, max: life, r: 1 + Math.random() * 2.2, ph: Math.random() * 6.28, cross: Math.random() < 0.3, gold: Math.random() < 0.4 }; },
+  step: (p, dt) => { p.ph += dt * 5; p.x += p.vx * dt; p.y += p.vy * dt; },
+  draw: (g, p) => {
+    const k = p.life / p.max, fade = Math.min(1, (1 - k) * 4, k * 3);
+    const a = fade * (0.55 + 0.45 * Math.sin(p.ph)), col = p.gold ? '255,226,150' : '255,255,255';
+    g.fillStyle = `rgba(${col},${a})`;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill();
+    if (p.cross) {
+      const L = p.r * 4.5;
+      g.strokeStyle = `rgba(${col},${a * 0.8})`; g.lineWidth = 0.9;
+      g.beginPath(); g.moveTo(p.x - L, p.y); g.lineTo(p.x + L, p.y); g.moveTo(p.x, p.y - L); g.lineTo(p.x, p.y + L); g.stroke();
+    }
+  }
+});
+function setReduce(on) { // 🌙 軽減：フラッシュ・揺れを弱め、粒子を減らす。待機や進行は変えない
+  pref.reduce = !!on; savePref();
+  document.body.classList.toggle('reduce', pref.reduce);
+  $('#btnReduce').classList.toggle('on', pref.reduce);
 }
 
 /* ステージのフィット */
@@ -1573,8 +1736,17 @@ function enterPlay() {
   if (mode !== 'play') { mode = 'play'; document.body.classList.add('playing'); }
   stage.focus({ preventScroll: true });
 }
+let waitT = null; // 待機中のタイマー（クリック・次へ・編集・巻き戻しで破棄）
+function clearWait() { if (waitT) { clearTimeout(waitT.timer); waitT = null; } }
+function startWait(sec) {
+  clearWait();
+  const t = { timer: null };
+  t.timer = setTimeout(() => { if (waitT !== t) return; waitT = null; playNext(); }, sec * 1000);
+  waitT = t;
+}
 function exitPlay() {
   if (mode !== 'play') return;
+  clearWait();
   mode = 'edit'; finishTyping(); document.body.classList.remove('playing');
   lastLineKey = '\u0001'; markGutter(); syncToCursor();
 }
@@ -1585,18 +1757,21 @@ function revealPlayLine() {
 }
 function advanceTo(target, fromPos, typed) {
   const st = simulate(parsed, target);
-  let doShake = false, camAnim = false;
+  let doShake = false, camAnim = false, flashP = null;
   for (let i = Math.max(0, fromPos + 1); i <= target; i++) {
     if (isShake(parsed[i])) doShake = true;
+    if (isFlash(parsed[i])) flashP = parsed[i];
     if (isCam(parsed[i])) camAnim = true;
     const w = warnByLine.get(i); if (w) toast(`${i + 1}行目: ${w[0]}`);
   }
   render(st, { type: typed, camAnim });
   if (doShake) shake();
+  if (flashP) flashNow(flashP);
 }
 function playNext() {
   safe(() => {
     if (mode !== 'play') { enterPlay(); playPos = getCursorLine(); }
+    clearWait(); // 待機中のクリック・Space＝待ちを飛ばして次へ
     if (finishTyping()) return;
     let q = -1;
     for (let i = playPos + 1; i < parsed.length; i++) if (isStep(parsed[i])) { q = i; break; }
@@ -1607,14 +1782,16 @@ function playNext() {
       toast('— おしまい —', 'info');
       return;
     }
-    advanceTo(q, playPos, true);
+    const p = parsed[q];
+    advanceTo(q, playPos, isMsg(p));
     playPos = q; revealPlayLine();
+    if (p.type === 'cmd' && p.cmd === 'wait') startWait(p.sec);
   });
 }
 function playPrev() {
   safe(() => {
     if (mode !== 'play') { enterPlay(); playPos = getCursorLine(); }
-    finishTyping();
+    clearWait(); finishTyping();
     let cur = -1;
     for (let i = Math.min(playPos, parsed.length - 1); i >= 0; i--) if (isStep(parsed[i])) { cur = i; break; }
     let q = -1;
@@ -1688,6 +1865,8 @@ function doInsert(kind) {
       case 'tod': insertLine('演出 ' + ({ day: '夕方', evening: '夜', night: '朝', morning: '昼', cloudy: '昼' })[st.tod || 'day']); break;
       case 'say': insertLine(`${lastSpeaker()}「」`, 1); break;
       case 'hidemsg': insertLine('枠消し'); break;
+      case 'wait': insertLine('待機 1秒'); break;
+      case 'flash': insertLine('演出 フラッシュ 0.5秒'); break;
     }
   });
 }
@@ -2198,7 +2377,9 @@ $('#btnPlayHere').onclick = () => playFromCursor();
 $('#btnStop').onclick = () => { exitPlay(); editor.focus(); };
 $('#btnHideMsg').onclick = () => toggleUserHide();
 $('#btnFocus').onclick = () => setFocus(!focusOn);
+$('#btnReduce').onclick = () => setReduce(!pref.reduce);
 $('#btnFocus').classList.toggle('on', focusOn);
+setReduce(!!pref.reduce);
 
 // ボタン押下でフォーカスを奪わない（Spaceの二重発火防止＆エディタのカーソル維持）
 document.addEventListener('mousedown', (e) => { if (e.target.closest('button, .thumb')) e.preventDefault(); });
